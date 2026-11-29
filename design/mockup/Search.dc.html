@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Search</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FFFBEA;font-family:Inter,system-ui,sans-serif;color:#231942}
+*{box-sizing:border-box} a{color:inherit;text-decoration:none}
+.f{font-family:Fraunces,Georgia,serif;font-weight:600} .m{font-family:'Space Mono',monospace}
+.scr{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none}
+.ib{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:#231942;cursor:pointer;border-radius:50%}
+.btn{height:52px;border-radius:12px;background:#4E387E;color:#FFFFFF;font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;font-family:inherit;cursor:pointer}
+.btn2{height:52px;border-radius:12px;background:#FFFFFF;color:#4E387E;border:1.5px solid #4E387E;font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;cursor:pointer}
+.chip{height:40px;padding:0 14px;border-radius:10px;background:#F2EBF7;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px;border:0;font-family:inherit;color:#231942;cursor:pointer}
+.on{background:#4E387E;color:#FFFFFF}
+.pill{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:#F2EBF7;color:#5D5277;display:inline-flex;align-items:center;gap:4px}
+.card{background:#FFFFFF;border:1px solid #E4D9EE;border-radius:14px}
+.lbl{display:block;font-size:13px;font-weight:600;margin:0 0 8px}
+.in{width:100%;height:52px;border:0;border-radius:10px;background:#F2EBF7;padding:0 14px;font-family:inherit;font-size:16px;color:#231942}
+.h2{font-size:17px;font-weight:700;margin:0}
+
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#FFFBEA">
+  <div style="display:flex;align-items:center;gap:8px;padding:12px 12px 8px 16px">
+    <label style="flex:1;height:46px;border-radius:12px;background:#F2EBF7;display:flex;align-items:center;gap:8px;padding:0 12px;color:#5D5277;border:2px solid #4E387E"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input aria-label="Search quests or people" value="{{query}}" onChange="{{onQ}}" placeholder="Search quests or people" style="flex:1;border:0;background:none;font-family:inherit;font-size:16px;color:#231942;outline:none;min-width:0"></label>
+    <a href="Feed.dc.html" style="height:44px;display:flex;align-items:center;font-size:15px;font-weight:700;color:#4E387E">Cancel</a>
+  </div>
+  <div style="padding:0 16px 8px"><div style="display:flex;gap:4px;background:#F2EBF7;border-radius:10px;padding:3px">
+    <button type="button" onClick="{{tabQ}}" style="flex:1;height:36px;border:0;border-radius:8px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;color:#231942;background:{{qBg}}">Quests</button>
+    <button type="button" onClick="{{tabP}}" style="flex:1;height:36px;border:0;border-radius:8px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;color:#231942;background:{{pBg}}">People</button>
+  </div></div>
+  <div style="position:absolute;left:0;right:0;top:114px;bottom:0;overflow-y:auto;scrollbar-width:none;padding:8px 16px 32px">
+    <sc-if value="{{isP}}" hint-placeholder-val="{{false}}">
+      <div style="font-size:13px;color:#5D5277;margin:4px 0 4px">{{pn}} people for “{{query}}”</div>
+      <sc-for list="{{people}}" as="p" hint-placeholder-count="3">
+        <div style="display:flex;align-items:center;gap:12px;min-height:66px;border-bottom:1px solid #E4D9EE">
+          <a href="Profile.dc.html" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0"><span style="width:44px;height:44px;border-radius:50%;background:{{p.c}};color:#FFFFFF;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">{{p.i}}</span><span style="min-width:0"><span style="display:block;font-size:15px;font-weight:600">{{p.name}}</span><span style="display:block;font-size:12px;color:#5D5277">{{p.sub}}</span></span></a>
+          <button type="button" onClick="{{p.toggle}}" style="height:36px;min-width:100px;padding:0 12px;border-radius:10px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;background:{{p.bg}};color:{{p.fg}};border:{{p.bd}}">{{p.label}}</button>
+        </div>
+      </sc-for>
+    </sc-if>
+    <sc-if value="{{isQ}}" hint-placeholder-val="{{true}}">
+    <sc-if value="{{empty}}" hint-placeholder-val="{{false}}">
+      <p class="lbl" style="margin-top:8px">Recent</p>
+      <div style="display:flex;flex-direction:column">
+        <sc-for list="{{recent}}" as="r" hint-placeholder-count="3"><button type="button" onClick="{{r.pick}}" style="min-height:48px;display:flex;align-items:center;gap:10px;border:0;border-bottom:1px solid #E4D9EE;background:none;font-family:inherit;font-size:15px;color:#231942;text-align:left;cursor:pointer;padding:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5D5277" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>{{r.t}}</button></sc-for>
+      </div>
+      <p class="lbl" style="margin-top:24px">Try</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{tries}}" as="t" hint-placeholder-count="4"><button type="button" class="chip" onClick="{{t.pick}}">{{t.t}}</button></sc-for></div>
+    </sc-if>
+    <sc-if value="{{has}}" hint-placeholder-val="{{true}}">
+      <div style="font-size:13px;color:#5D5277;margin:4px 0 10px">{{n}} quests for “{{query}}”</div>
+      <div style="display:flex;flex-direction:column;gap:12px"><sc-for list="{{res}}" as="q" hint-placeholder-count="3"><dc-import name="Ticket" q="{{q}}" hint-size="100%,190px"></dc-import></sc-for></div>
+    </sc-if>
+    <sc-if value="{{none}}" hint-placeholder-val="{{false}}">
+      <div class="card" style="margin-top:12px;padding:22px 18px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center">
+        <div class="f" style="font-size:20px">Nothing for “{{query}}” yet</div>
+        <div style="font-size:14px;color:#5D5277">Know a good one? Be the first to post it.</div>
+        <a href="Post.dc.html" class="btn" style="height:46px;padding:0 20px">Post a quest</a>
+      </div>
+    </sc-if>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { q: 'trail', tab: 'q', req: {} }; }
+  renderVals() {
+    const Q = [
+      { href: 'Detail.dc.html', place: 'American Tobacco Trail', no: '0388', photo: 'trail', title: 'Trail mile, then a treat', hook: 'Walk or bike one mile of the Tobacco Trail, then reward yourself with something cold.', min: '60', cost: 'Under $20', dist: '0.8 mi', setting: 'Outdoors', group: 'Any', rating: '4.6', count: '22', by: '@dee_bullcity', xp: '30', tags: 'trail walk bike treat' },
+      { href: 'Spinoff.dc.html', place: 'American Tobacco Trail', no: '0602', photo: 'sunset', title: 'Trail mile, then a porch-swing sunset', hook: 'Same trail mile, but end on a swing with the sunset.', min: '60', cost: 'Free', dist: '0.8 mi', setting: 'Outdoors', group: 'Any', rating: '4.8', count: '6', by: '@jordan_k', xp: '30', spin: true, tags: 'trail sunset walk' },
+      { href: 'Detail.dc.html', place: 'Downtown murals', no: '0142', photo: 'murals', title: 'Bull City Mural Hunt', hook: 'Find five murals downtown and pick a favorite to photograph.', min: '75', cost: 'Free', dist: '0.4 mi', setting: 'Outdoors', group: 'Solo/pair', rating: '4.7', count: '31', by: '@dee_bullcity', xp: '40', tags: 'murals art free photo' },
+      { href: 'DetailAI.dc.html', place: 'Golden Belt Arts', no: '0511', photo: '', title: 'Open-studio crawl', hook: 'Visit three artist studios and ask each artist one question.', min: '90', cost: 'Free', dist: '1.4 mi', setting: 'Indoors', group: 'Solo/pair', rating: '4.6', count: '9', by: 'Sidequest AI', xp: '45', ai: true, tags: 'art studios free' }
+    ];
+    const P = [
+      { id: 'dee', i: 'D', c: '#4E387E', name: 'Dee Johnson', sub: '@dee_bullcity · trails, history', st: 'following' },
+      { id: 'tara', i: 'T', c: '#6E52C8', name: 'Tara Lin', sub: '@trailtara · followed by Jordan', st: 'none' },
+      { id: 'trev', i: 'T', c: '#5E5A80', name: 'Trevor Hall', sub: '@trev.walks · 9 quests done', st: 'none' }
+    ];
+    const req = this.state.req;
+    const people = P.filter((p) => !this.state.q.trim() || (p.name + p.sub).toLowerCase().includes(this.state.q.trim().toLowerCase()) || this.state.q.trim().toLowerCase() === 'trail').map((p) => {
+      const st = req[p.id] || p.st;
+      return Object.assign({}, p, { label: st === 'following' ? 'Following' : st === 'requested' ? 'Requested' : 'Request', bg: st === 'none' ? '#4E387E' : '#FFFFFF', fg: st === 'none' ? '#FFFFFF' : '#4E387E', bd: st === 'none' ? '0' : '1.5px solid #4E387E', toggle: () => this.setState({ req: Object.assign({}, req, { [p.id]: st === 'none' ? 'requested' : 'none' }) }) });
+    });
+    const q = this.state.q.trim().toLowerCase();
+    const res = q ? Q.filter((x) => (x.title + ' ' + x.tags + ' ' + (x.place || '')).toLowerCase().includes(q)) : [];
+    const set = (t) => () => this.setState({ q: t });
+    return {
+      query: this.state.q, isQ: this.state.tab === 'q', isP: this.state.tab === 'p', people, pn: people.length,
+      qBg: this.state.tab === 'q' ? '#FFFFFF' : 'transparent', pBg: this.state.tab === 'p' ? '#FFFFFF' : 'transparent',
+      tabQ: () => this.setState({ tab: 'q' }), tabP: () => this.setState({ tab: 'p' }), onQ: (e) => this.setState({ q: e.target.value }),
+      empty: !q, has: !!q && res.length > 0, none: !!q && res.length === 0, res, n: res.length,
+      recent: ['murals', 'free outdoors', 'coffee study spot'].map((t) => ({ t, pick: set(t) })),
+      tries: ['sunset', 'art', 'free', 'trail'].map((t) => ({ t, pick: set(t) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

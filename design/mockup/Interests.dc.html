@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Onboarding · Interests</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FFFBEA;font-family:Inter,system-ui,sans-serif;color:#231942}
+*{box-sizing:border-box} a{color:inherit;text-decoration:none}
+.f{font-family:Fraunces,Georgia,serif;font-weight:600} .m{font-family:'Space Mono',monospace}
+.scr{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none}
+.ib{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:#231942;cursor:pointer;border-radius:50%}
+.btn{height:52px;border-radius:12px;background:#4E387E;color:#FFFFFF;font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;font-family:inherit;cursor:pointer}
+.btn2{height:52px;border-radius:12px;background:#FFFFFF;color:#4E387E;border:1.5px solid #4E387E;font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;cursor:pointer}
+.chip{height:40px;padding:0 14px;border-radius:10px;background:#F2EBF7;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px;border:0;font-family:inherit;color:#231942;cursor:pointer}
+.on{background:#4E387E;color:#FFFFFF}
+.pill{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:#F2EBF7;color:#5D5277;display:inline-flex;align-items:center;gap:4px}
+.card{background:#FFFFFF;border:1px solid #E4D9EE;border-radius:14px}
+.lbl{display:block;font-size:13px;font-weight:600;margin:0 0 8px}
+.in{width:100%;height:52px;border:0;border-radius:10px;background:#F2EBF7;padding:0 14px;font-family:inherit;font-size:16px;color:#231942}
+.h2{font-size:17px;font-weight:700;margin:0}
+
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#FFFBEA;padding:16px 16px 0;display:flex;flex-direction:column">
+  <div style="display:flex;align-items:center;gap:12px">
+    <a href="SignIn.dc.html" class="ib" aria-label="Back" style="margin-left:-10px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>
+    <div style="flex:1;display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:4px">
+      <span style="height:5px;border-radius:3px;background:#4E387E"></span><span style="height:5px;border-radius:3px;background:#E4D9EE"></span><span style="height:5px;border-radius:3px;background:#E4D9EE"></span><span style="height:5px;border-radius:3px;background:#E4D9EE"></span>
+    </div>
+    <a href="Feed.dc.html" style="height:44px;display:flex;align-items:center;padding:0 4px;font-size:15px;font-weight:700;color:#4E387E">Skip</a>
+  </div>
+  <div class="m" style="font-size:11px;letter-spacing:1px;color:#5D5277;margin-top:14px">STEP 1 OF 4</div>
+  <h1 class="f" style="margin:8px 0 0;font-size:32px;line-height:38px">What sounds fun?</h1>
+  <p style="margin:8px 0 0;font-size:16px;line-height:24px;color:#5D5277">Pick at least 3. This seeds your feed.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:24px">
+    <sc-for list="{{chips}}" as="c" hint-placeholder-count="12">
+      <button type="button" class="chip" onClick="{{c.toggle}}" aria-pressed="{{c.aria}}" style="height:46px;padding:0 16px;background:{{c.bg}};color:{{c.fg}}">{{c.label}}</button>
+    </sc-for>
+  </div>
+  <div style="margin-top:auto;padding:16px 0 32px">
+    <a href="Constraints.dc.html" class="btn" style="opacity:{{op}}">Continue</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sel: ['Outdoors & trails', 'History', 'Art & murals', 'Hidden gems'] }; }
+  renderVals() {
+    const all = ['Food & drink', 'Outdoors & trails', 'Art & murals', 'History', 'Music & nightlife', 'Thrift & shopping', 'Books', 'Fitness', 'Photography', 'Hidden gems', 'Games & puzzles', 'Campus life'];
+    const sel = this.state.sel;
+    return {
+      op: sel.length >= 3 ? '1' : '0.45',
+      chips: all.map((label) => { const on = sel.includes(label); return { label, aria: on ? 'true' : 'false', bg: on ? '#4E387E' : '#F2EBF7', fg: on ? '#FFFFFF' : '#231942', toggle: () => this.setState({ sel: on ? sel.filter((s) => s !== label) : sel.concat(label) }) }; })
+    };
+  }
+}
+</script>
+</body>
+</html>

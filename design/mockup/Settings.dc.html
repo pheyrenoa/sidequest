@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FFFBEA;font-family:Inter,system-ui,sans-serif;color:#231942}
+*{box-sizing:border-box} a{color:inherit;text-decoration:none}
+.f{font-family:Fraunces,Georgia,serif;font-weight:600} .m{font-family:'Space Mono',monospace}
+.scr{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none}
+.ib{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:#231942;cursor:pointer;border-radius:50%}
+.btn{height:52px;border-radius:12px;background:#4E387E;color:#FFFFFF;font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;font-family:inherit;cursor:pointer}
+.btn2{height:52px;border-radius:12px;background:#FFFFFF;color:#4E387E;border:1.5px solid #4E387E;font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;cursor:pointer}
+.chip{height:40px;padding:0 14px;border-radius:10px;background:#F2EBF7;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px;border:0;font-family:inherit;color:#231942;cursor:pointer}
+.on{background:#4E387E;color:#FFFFFF}
+.pill{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:#F2EBF7;color:#5D5277;display:inline-flex;align-items:center;gap:4px}
+.card{background:#FFFFFF;border:1px solid #E4D9EE;border-radius:14px}
+.lbl{display:block;font-size:13px;font-weight:600;margin:0 0 8px}
+.in{width:100%;height:52px;border:0;border-radius:10px;background:#F2EBF7;padding:0 14px;font-family:inherit;font-size:16px;color:#231942}
+.h2{font-size:17px;font-weight:700;margin:0}
+.grp{font-family:'Space Mono',monospace;font-size:11px;font-weight:700;letter-spacing:1px;color:#5D5277;margin:22px 4px 8px} .box{background:#FFFFFF;border:1px solid #E4D9EE;border-radius:14px;overflow:hidden} .r{min-height:54px;display:flex;align-items:center;gap:12px;padding:0 14px;border:0;border-bottom:1px solid #F0E9F6;background:none;width:100%;font-family:inherit;font-size:15px;color:#231942;text-align:left;cursor:pointer}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#FFFBEA">
+  <div style="height:56px;display:flex;align-items:center;padding:0 6px;position:relative">
+    <a href="Passport.dc.html" class="ib" aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>
+    <span style="position:absolute;left:0;right:0;text-align:center;font-size:17px;font-weight:700;pointer-events:none">Settings</span>
+  </div>
+  <div style="position:absolute;left:0;right:0;top:56px;bottom:84px;overflow-y:auto;scrollbar-width:none;padding:0 16px 32px">
+    <div class="grp">ACCOUNT</div>
+    <div class="box">
+      <div class="r" style="cursor:default"><span style="flex:1">Email</span><span style="color:#5D5277;font-size:14px">maya.chen@duke.edu</span></div>
+      <a href="EditPrefs.dc.html" class="r"><span style="flex:1">Interests &amp; preferences</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5D5277" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
+      <a href="Main.dc.html" class="r" style="border-bottom:0"><span style="flex:1">Sign out</span></a>
+    </div>
+    <div class="grp">NOTIFICATIONS</div>
+    <div class="box">
+      <sc-for list="{{notifs}}" as="t" hint-placeholder-count="4">
+        <button type="button" class="r" role="switch" aria-checked="{{t.aria}}" onClick="{{t.toggle}}"><span style="flex:1">{{t.label}}</span><span style="width:50px;height:30px;border-radius:999px;background:{{t.track}};position:relative;flex:none"><span style="position:absolute;top:3px;left:{{t.x}};width:24px;height:24px;border-radius:50%;background:{{t.knob}}"></span></span></button>
+      </sc-for>
+    </div>
+    <div class="grp">APPEARANCE</div>
+    <div style="display:flex;gap:4px;background:#F2EBF7;border-radius:10px;padding:3px">
+      <sc-for list="{{themes}}" as="m" hint-placeholder-count="3"><button type="button" onClick="{{m.pick}}" style="flex:1;height:38px;border:0;border-radius:8px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;color:#231942;background:{{m.bg}}">{{m.label}}</button></sc-for>
+    </div>
+    <div class="grp">ABOUT</div>
+    <div class="box">
+      <a href="HowItWorks.dc.html" class="r"><span style="flex:1">How Sidequest works</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5D5277" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
+      <div class="r" style="cursor:default"><span style="flex:1">Data sources &amp; licenses</span></div>
+      <div class="r" style="cursor:default;border-bottom:0"><span style="flex:1">Version</span><span class="m" style="font-size:12px;color:#5D5277">0.1 · ranker v3</span></div>
+    </div>
+    <button type="button" style="margin-top:24px;width:100%;height:48px;border-radius:12px;border:1.5px solid #B3261E;background:none;font-family:inherit;font-size:15px;font-weight:700;color:#B3261E;cursor:pointer">Delete account</button>
+  </div>
+  <div style="position:absolute;left:0;right:0;bottom:0"><dc-import name="TabBar" active="passport" hint-size="390px,84px"></dc-import></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { on: { priv: false, show: true, pers: true, fol: true, spin: true, rev: true, dig: false }, theme: 'System' }; }
+  renderVals() {
+    const on = this.state.on;
+    const sw = (k, label, sub) => ({ label, sub, aria: on[k] ? 'true' : 'false', track: on[k] ? '#4E387E' : '#D9CFE6', knob: on[k] ? '#FFFFFF' : '#FFFFFF', x: on[k] ? '23px' : '3px', toggle: () => this.setState({ on: Object.assign({}, on, { [k]: !on[k] }) }) });
+    return {
+      notifs: [sw('fol', 'Follow requests', ''), sw('spin', 'Spin-offs of my quests', ''), sw('rev', 'Reviews on my quests', ''), sw('dig', 'Weekly digest', '')],
+      themes: ['System', 'Light', 'Dark'].map((label) => ({ label, bg: label === this.state.theme ? '#FFFFFF' : 'transparent', pick: () => this.setState({ theme: label }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

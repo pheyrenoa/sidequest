@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Feed</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FFFBEA;font-family:Inter,system-ui,sans-serif;color:#231942}
+*{box-sizing:border-box} a{color:inherit;text-decoration:none}
+.f{font-family:Fraunces,Georgia,serif;font-weight:600} .m{font-family:'Space Mono',monospace}
+.scr{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none}
+.ib{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:#231942;cursor:pointer;border-radius:50%}
+.btn{height:52px;border-radius:12px;background:#4E387E;color:#FFFFFF;font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;font-family:inherit;cursor:pointer}
+.btn2{height:52px;border-radius:12px;background:#FFFFFF;color:#4E387E;border:1.5px solid #4E387E;font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;cursor:pointer}
+.chip{height:40px;padding:0 14px;border-radius:10px;background:#F2EBF7;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px;border:0;font-family:inherit;color:#231942;cursor:pointer}
+.on{background:#4E387E;color:#FFFFFF}
+.pill{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:#F2EBF7;color:#5D5277;display:inline-flex;align-items:center;gap:4px}
+.card{background:#FFFFFF;border:1px solid #E4D9EE;border-radius:14px}
+.lbl{display:block;font-size:13px;font-weight:600;margin:0 0 8px}
+.in{width:100%;height:52px;border:0;border-radius:10px;background:#F2EBF7;padding:0 14px;font-family:inherit;font-size:16px;color:#231942}
+.h2{font-size:17px;font-weight:700;margin:0}
+.fc{height:40px;min-width:48px;padding:0 10px;border-radius:12px;border:0;display:inline-flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;font-family:inherit;font-size:12px;font-weight:700;flex:none;position:relative} .opt{min-height:52px;display:flex;align-items:center;gap:12px;border:0;background:none;width:100%;text-align:left;font-family:inherit;font-size:15px;color:#231942;cursor:pointer;border-bottom:1px solid #E4D9EE;padding:0}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#FFFBEA">
+ <div class="scr" style="padding-bottom:190px">
+  <header style="padding:18px 12px 6px 16px;display:flex;align-items:center;justify-content:space-between">
+    <div>
+      <div class="f" style="font-size:22px;line-height:28px">Good afternoon, Maya</div>
+      <div style="font-size:14px;color:#5D5277;margin-top:2px">Saturday afternoon · Durham</div>
+    </div>
+    <div style="display:flex;align-items:center">
+      <a href="Notifications.dc.html" class="ib" aria-label="Notifications, 3 unread" style="position:relative"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span style="position:absolute;top:10px;right:11px;width:9px;height:9px;border-radius:50%;background:#E8B400;border:1.5px solid #FFFBEA"></span></a>
+      <a href="Passport.dc.html" aria-label="Your passport" style="width:34px;height:34px;margin-left:4px;border-radius:50%;background:#4E387E;color:#FFFFFF;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center">M</a>
+    </div>
+  </header>
+  <div style="position:sticky;top:0;z-index:2;background:#FFFBEA;padding:8px 0 8px">
+    <div role="toolbar" aria-label="Filters" style="display:flex;gap:8px;padding:0 16px">
+      <button type="button" class="fc" onClick="{{openTime}}" aria-label="Time filter" style="background:{{timeBg}};color:{{timeFg}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><sc-if value="{{timeN}}" hint-placeholder-val="{{false}}">{{timeN}}</sc-if><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      <button type="button" class="fc" onClick="{{openPrice}}" aria-label="Price filter" style="background:{{priceBg}};color:{{priceFg}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.8 0-3 .9-3 2s1.2 1.7 3 2 3 1 3 2.1-1.2 2-3 2c-1.4 0-2.6-.6-3-1.6M12 6v2M12 16v2"/></svg><sc-if value="{{priceN}}" hint-placeholder-val="{{false}}">{{priceN}}</sc-if><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      <button type="button" class="fc" onClick="{{openDist}}" aria-label="Distance filter" style="background:{{distBg}};color:{{distFg}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg><sc-if value="{{distN}}" hint-placeholder-val="{{false}}">{{distN}}</sc-if><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      <button type="button" class="fc" onClick="{{openGroup}}" aria-label="Solo or with friends filter" style="background:{{groupBg}};color:{{groupFg}}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></svg><sc-if value="{{groupN}}" hint-placeholder-val="{{false}}">{{groupN}}</sc-if><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    </div>
+    <sc-if value="{{anySel}}" hint-placeholder-val="{{false}}">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 16px 0;font-size:13px;color:#5D5277"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:270px">{{summary}}</span><button type="button" onClick="{{clearAll}}" style="border:0;background:none;font-family:inherit;font-size:13px;font-weight:700;color:#4E387E;cursor:pointer;height:32px">Clear all</button></div>
+    </sc-if>
+  </div>
+  <div style="padding:4px 16px 0;display:flex;flex-direction:column;gap:14px">
+    <a href="Search.dc.html" style="height:46px;border-radius:12px;background:#FFFFFF;border:1px solid #E4D9EE;display:flex;align-items:center;gap:10px;padding:0 14px;font-size:15px;color:#5D5277"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>Search quests or people</a>
+    <a href="Detail.dc.html" style="min-height:60px;border-radius:12px;background:#F2EBF7;border:1px solid #E4D9EE;display:flex;align-items:center;gap:12px;padding:10px 14px">
+      <span style="width:34px;height:34px;border-radius:50%;background:#4E387E;color:#FFE87C;display:flex;align-items:center;justify-content:center;flex:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span>
+      <span style="flex:1;min-width:0"><span style="display:block;font-size:12px;font-weight:700;color:#4E387E">Continue your quest</span><span style="display:block;font-size:15px;font-weight:600">Trail mile, then a treat</span></span>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+    </a>
+    <sc-if value="{{hasResults}}" hint-placeholder-val="{{true}}">
+      <div class="h2" style="margin-top:4px">Today's pick</div>
+      <dc-import name="Ticket" q="{{hero}}" hint-size="100%,190px"></dc-import>
+      <div style="display:flex;gap:8px;margin-top:-4px">
+        <a href="{{hero.href}}" class="btn" style="flex:1;height:46px;font-size:15px">Start quest</a>
+        <a href="Why.dc.html" class="btn2" style="height:46px;padding:0 14px;font-size:14px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>Why?</a>
+      </div>
+      <div class="h2" style="margin-top:10px">More for you</div>
+      <sc-for list="{{rest}}" as="q" hint-placeholder-count="4">
+        <dc-import name="Ticket" q="{{q}}" hint-size="100%,190px"></dc-import>
+      </sc-for>
+    </sc-if>
+    <sc-if value="{{noResults}}" hint-placeholder-val="{{false}}">
+      <div class="card" style="padding:24px 18px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center">
+        <div class="f" style="font-size:20px">No quests match all of that</div>
+        <div style="font-size:14px;color:#5D5277">Loosen a filter, or post one that fits.</div>
+        <button type="button" onClick="{{clearAll}}" class="btn2" style="height:44px;padding:0 18px">Clear filters</button>
+      </div>
+    </sc-if>
+    <a href="Post.dc.html" style="border:1.5px dashed #C8A2C8;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:4px">
+      <span class="f" style="font-size:18px">Know something better nearby?</span>
+      <span style="font-size:14px;color:#4E387E;font-weight:700">Post a quest, or spin off one you liked</span>
+    </a>
+  </div>
+ </div>
+ <a href="Post.dc.html" style="position:absolute;right:16px;bottom:100px;height:52px;padding:0 20px 0 16px;border-radius:999px;background:#4E387E;color:#FFFFFF;font-size:15px;font-weight:700;display:flex;align-items:center;gap:6px;box-shadow:0 8px 24px rgba(35,25,66,.22)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Post a quest</a>
+ <div style="position:absolute;left:0;right:0;bottom:0"><dc-import name="TabBar" active="feed" hint-size="390px,84px"></dc-import></div>
+ <sc-if value="{{isOpen}}" hint-placeholder-val="{{false}}">
+  <button type="button" onClick="{{close}}" aria-label="Close filter" style="position:absolute;inset:0;border:0;background:rgba(35,25,66,.42);cursor:pointer"></button>
+  <div role="dialog" aria-label="{{panel.title}}" style="position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:24px 24px 0 0;padding:8px 20px 32px;display:flex;flex-direction:column;gap:6px;box-shadow:0 -8px 24px rgba(35,25,66,.18)">
+    <div style="align-self:center;width:36px;height:4px;border-radius:2px;background:#E4D9EE"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px"><h2 class="f" style="margin:0;font-size:20px">{{panel.title}}</h2><span style="font-size:12px;color:#5D5277">Pick any</span></div>
+    <div style="display:flex;flex-direction:column">
+      <sc-for list="{{panel.opts}}" as="o" hint-placeholder-count="3">
+        <button type="button" class="opt" onClick="{{o.toggle}}" role="checkbox" aria-checked="{{o.aria}}">
+          <span style="width:24px;height:24px;border-radius:7px;border:2px solid #4E387E;background:{{o.bg}};display:flex;align-items:center;justify-content:center;flex:none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="{{o.check}}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+          <span style="flex:1"><span style="display:block;font-weight:600">{{o.label}}</span><span style="display:block;font-size:12px;color:#5D5277">{{o.sub}}</span></span>
+        </button>
+      </sc-for>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:12px">
+      <button type="button" onClick="{{clearPanel}}" class="btn2" style="flex:1">Clear</button>
+      <button type="button" onClick="{{close}}" class="btn" style="flex:2">Show {{count}} quests</button>
+    </div>
+  </div>
+ </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { open: null, sel: { time: [], price: [], dist: [], group: [] } }; }
+  renderVals() {
+    const { open, sel } = this.state;
+    const F = {
+      time: { title: 'How much time?', opts: [['Under 1 hr', ''], ['1–2 hr', ''], ['2–4 hr', ''], ['Half day', '4+ hours']] },
+      price: { title: 'Price', opts: [['Free', '$0'], ['Budget-friendly', 'Under $20 per person'], ['Splurge', 'Worth treating yourself']] },
+      dist: { title: 'How far?', opts: [['Close by', 'Up to a 30-min walk'], ['Venture out', 'More than a mile away'], ['Anywhere', 'No location needed']] },
+            group: { title: 'Who is coming?', opts: [['Solo', 'Just you'], ['With friends', '2 or more people']] }
+    };
+    const Q = [
+      { href: 'DetailAI.dc.html', place: 'Golden Belt Arts', no: '0511', photo: '', title: 'Open-studio crawl', hook: 'Visit three working artist studios and ask each artist one question about what they are making.', min: '90', cost: 'Free', dist: '1.4 mi', setting: 'Indoors', group: 'Solo/pair', rating: '4.6', count: '9', by: 'Sidequest AI', xp: '45', ai: true, isNew: true, f: { time: '1–2 hr', price: 'Free', dist: 'Venture out', setting: 'Indoors', group: ['Solo', 'With friends'] } },
+      { href: 'Detail.dc.html', place: 'American Tobacco Trail', no: '0388', photo: 'trail', title: 'Trail mile, then a treat', hook: 'Walk or bike one mile of the Tobacco Trail, then reward yourself with something cold.', min: '60', cost: 'Under $20', dist: '0.8 mi', setting: 'Outdoors', group: 'Any', rating: '4.6', count: '22', by: '@dee_bullcity', xp: '30', f: { time: '1–2 hr', price: 'Budget-friendly', dist: 'Close by', setting: 'Outdoors', group: ['Solo', 'With friends'] } },
+      { href: 'Detail.dc.html', place: 'Downtown murals', no: '0142', photo: 'murals', title: 'Bull City Mural Hunt', hook: 'Find five murals downtown and pick a favorite to photograph.', min: '75', cost: 'Free', dist: '0.4 mi', setting: 'Outdoors', group: 'Solo/pair', rating: '4.7', count: '31', by: '@dee_bullcity', xp: '40', f: { time: '1–2 hr', price: 'Free', dist: 'Close by', setting: 'Outdoors', group: ['Solo', 'With friends'] } },
+      { href: 'DetailAnywhere.dc.html', no: '0655', photo: 'hwachae', title: 'Make hwachae', hook: 'Whip up Korean watermelon punch with soda and whatever fruit you have, then share it.', min: '45', cost: 'Under $20', setting: 'Indoors', group: 'With friends', rating: '4.8', count: '17', by: '@priya.s', xp: '30', anywhere: true, f: { time: 'Under 1 hr', price: 'Budget-friendly', dist: 'Anywhere', setting: 'Indoors', group: ['With friends'] } },
+      { href: 'DetailAnywhere.dc.html', no: '0671', photo: 'film', title: 'Film a 5-clip day', hook: 'Shoot five 3-second clips of your day and cut them into one tiny video.', min: '30', cost: 'Free', setting: 'Either', group: 'Solo', rating: '4.5', count: '24', by: '@jordan_k', xp: '20', anywhere: true, f: { time: 'Under 1 hr', price: 'Free', dist: 'Anywhere', setting: ['Outdoors', 'Indoors'], group: ['Solo'] } },
+      { href: 'Spinoff.dc.html', place: 'American Tobacco Trail', no: '0602', photo: 'sunset', title: 'Trail mile, then a porch-swing sunset', hook: 'Same trail mile, but end on a swing with the sunset instead of a treat.', min: '60', cost: 'Free', dist: '0.8 mi', setting: 'Outdoors', group: 'Any', rating: '4.8', count: '6', by: '@jordan_k', xp: '30', spin: true, f: { time: '1–2 hr', price: 'Free', dist: 'Close by', setting: 'Outdoors', group: ['Solo', 'With friends'] } },
+      { href: 'Detail.dc.html', place: 'Brightleaf Square', no: '0230', photo: 'plaque', title: 'Plaque detective', hook: 'Find three historic plaques around the old tobacco warehouses and read every word.', min: '45', cost: 'Free', dist: '0.5 mi', setting: 'Outdoors', group: 'Solo', rating: '4.4', count: '12', by: '@nia_b', xp: '25', f: { time: 'Under 1 hr', price: 'Free', dist: 'Close by', setting: 'Outdoors', group: ['Solo'] } },
+      { href: 'Detail.dc.html', place: 'Lakewood Ave trucks', no: '0477', photo: 'tacos', title: 'Taco truck taste-off', hook: 'Try the same taco at two trucks and crown a winner together.', min: '60', cost: 'Under $20', dist: '2.1 mi', setting: 'Outdoors', group: 'Group', rating: '4.3', count: '14', by: '@dee_bullcity', xp: '30', f: { time: '1–2 hr', price: 'Budget-friendly', dist: 'Venture out', setting: 'Outdoors', group: ['With friends'] } },
+      { href: 'Detail.dc.html', place: 'Clay studio on Geer St', no: '0590', photo: 'pottery', title: 'Drop-in pottery night', hook: 'Book a drop-in wheel session and bring home one wobbly bowl.', min: '150', cost: 'Splurge', dist: '1.4 mi', setting: 'Indoors', group: 'Pair', rating: '4.9', count: '8', by: '@priya.s', xp: '50', f: { time: '2–4 hr', price: 'Splurge', dist: 'Venture out', setting: 'Indoors', group: ['With friends'] } }
+    ];
+    const pass = (q) => Object.keys(sel).every((k) => !sel[k].length || (Array.isArray(q.f[k]) ? q.f[k].some((v) => sel[k].includes(v)) : sel[k].includes(q.f[k])));
+    const shown = Q.filter(pass);
+    const chip = (k) => ({ bg: sel[k].length ? '#4E387E' : (open === k ? '#E4D9EE' : '#F2EBF7'), fg: sel[k].length ? '#FFFFFF' : '#231942', n: sel[k].length ? String(sel[k].length) : '' });
+    const c = {}; ['time', 'price', 'dist', 'group'].forEach((k) => { const v = chip(k); c[k + 'Bg'] = v.bg; c[k + 'Fg'] = v.fg; c[k + 'N'] = v.n; });
+    const all = [].concat(sel.time, sel.price, sel.dist, sel.group);
+    const toggle = (k, v) => () => { const cur = sel[k]; this.setState({ sel: Object.assign({}, sel, { [k]: cur.includes(v) ? cur.filter((x) => x !== v) : cur.concat(v) }) }); };
+    const panel = open ? { title: F[open].title, opts: F[open].opts.map(([label, sub]) => { const on = sel[open].includes(label); return { label, sub, aria: on ? 'true' : 'false', bg: on ? '#4E387E' : '#FFFFFF', check: on ? '#FFFFFF' : 'transparent', toggle: toggle(open, label) }; }) } : { title: '', opts: [] };
+    const op = (k) => () => this.setState({ open: k });
+    return Object.assign(c, {
+      openTime: op('time'), openPrice: op('price'), openDist: op('dist'), openGroup: op('group'),
+      close: () => this.setState({ open: null }),
+      clearPanel: () => this.setState({ sel: Object.assign({}, sel, { [open]: [] }) }),
+      clearAll: () => this.setState({ sel: { time: [], price: [], dist: [], group: [] }, open: null }),
+      isOpen: !!open, panel, count: shown.length,
+      anySel: all.length > 0, summary: shown.length + ' quests · ' + all.join(', '),
+      hasResults: shown.length > 0, noResults: shown.length === 0,
+      hero: shown[0] || Q[0], rest: shown.slice(1)
+    });
+  }
+}
+</script>
+</body>
+</html>

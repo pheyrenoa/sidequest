@@ -1,0 +1,24 @@
+# secrets
+.env
+.env.*
+!.env.example
+# node / expo
+node_modules/
+.expo/
+dist/
+web-build/
+# python
+__pycache__/
+*.pyc
+.venv/
+# data & models (large; see SETUP.md)
+data/raw/
+data/processed/
+*.pt
+*.safetensors
+checkpoints/
+# os
+.DS_Store
+# supabase local
+supabase/.branches/
+supabase/.temp/
