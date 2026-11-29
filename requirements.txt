@@ -1,11 +1,14 @@
 # AI-assisted: Claude Code; reviewed/modified by Phey.
 # Python dependencies (pinned). ML package: `pip install -e ml/` uses ml/pyproject.toml; this file pins the
-# versions verified in a fresh venv (Python 3.13). The FastAPI service and training stack are added in later phases.
+# versions verified in a fresh venv (Python 3.13). The FastAPI service is added in a later phase.
 anthropic==2.14.0
+matplotlib==3.11.2
 pandas==3.1.1
 pyarrow==26.0.1
 pydantic==2.14.4
 pytest==9.2.0
 RapidFuzz==3.14.6
 requests==2.34.2
+sentence-transformers==6.3.0
 streamlit==1.67.0
+torch==2.15.0
