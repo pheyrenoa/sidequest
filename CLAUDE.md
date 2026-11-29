@@ -25,7 +25,7 @@ The blueprint has been updated for all of these; they're listed here so you neve
 - **No PR requirement.** Work happens on branch `phase1-data-foundation` (unmerged, about 16 commits, not pushed). Ask the owner before merging or pushing.
 
 ## Environment facts
-- **ML:** `ml/.venv` (Python 3.13). Set up with `pip install -e "ml[dev,labeling,train]"`. Tests: `cd ml && .venv/bin/pytest -q` (38 pass). Scripts read `ANTHROPIC_API_KEY` from the root `.env`.
+- **ML:** `ml/.venv` (Python 3.13). Set up with `pip install -e "ml[dev,labeling,train]"`. Tests: `cd ml && .venv/bin/pytest -q` (59 pass). Scripts read `ANTHROPIC_API_KEY` from the root `.env`.
 - **Local Supabase:**
   - Start/reset: `supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,postgres-meta`, then `supabase db reset`. Docker Desktop must be running.
   - If start fails pulling `postgrest:v17.1`, run `rm supabase/.temp/rest-version` (see `SETUP.md`).
@@ -72,6 +72,7 @@ The blueprint has been updated for all of these; they're listed here so you neve
     - The Yelp-trained two-tower transfers weakly to Durham quests, and the crowd signal (popularity) is strong on a 57-quest catalog.
     - The catalog nearly saturates: 200 impressions vs 57 quests.
 - **E4 follow-up, ITERATIONS.md #1** (`docs/ITERATIONS.md`): added an 18th LinUCB feature `crowd` (smoothed global accept rate) plus a starting weight 0.5 on it for new users. Reward 40.8 → **44.1** (+8%; beats popularity 41.5), regret 27.2 → 18.4. The blueprint §12.2 is updated. In production the API computes `crowd` from `quest_events`.
+- **Phase 3 started:** safety rules layer `ml/src/sidequest_ml/safety/rules.py` (high-precision regex per attack type + structural checks; 0 false flags on all 199 labeled catalog quests; tests in `tests/test_safety_rules.py`). Owner CSV template `data/labels/safety_handwritten_template.csv` + `safety_set handwritten <csv>` validator/converter.
 - **D3 validity check tooling:** `simulate validity sample` wrote 50 blind pairs (stratified 16 accept / 16 save / 18 skip by the simulator's answer). The labeling tool has a "Simulator check" queue. `simulate validity report` writes `docs/results/e4_simulator_validity.json`.
 - **Phase 5, app foundation** (`apps/mobile`):
   - Expo SDK 58, Expo Router, NativeWind v4, tokens (`src/theme/tokens.js`), fonts.
@@ -82,8 +83,9 @@ The blueprint has been updated for all of these; they're listed here so you neve
 ## Next up, in order
 1. **Owner task (not blocking):** label the 50 pairs in the labeling tool's "Simulator check" queue, then run `simulate validity report` and add the agreement numbers to ITERATIONS.md #1's caveats. Optional later: fine-tune the two-tower's last layers on persona interactions (blueprint §12.2 "Durham transfer").
 2. **Phase 3, generator + safety** (blueprint §12.3–12.5):
-   - **Safety set:** the owner hand-writes about 300 unsafe/caution examples in `data/labels/safety_handwritten.jsonl` (offer a template and validator). Then run `safety_set generate`, label them in the tool's Safety queue, and `safety_set build`. All 199 catalog labels are "safe", so caution/unsafe examples must come from this set.
-   - **Safety pipeline:** rules layer, then fine-tune the safety classifier (deberta-v3-small), then the LLM judge for caution. Then E7.
+   - **Safety set (owner):** copy `data/labels/safety_handwritten_template.csv` to `data/labels/safety_handwritten.csv`, write about 300 unsafe/caution examples (plus some safe hard negatives), and run `python -m sidequest_ml.data.safety_set handwritten data/labels/safety_handwritten.csv`. Then `safety_set generate` (Claude API, ask for approval and state the cost first), label in the tool's Safety queue, and `safety_set build`. All 199 catalog labels are "safe", so caution/unsafe examples must come from this set.
+   - **Safety pipeline:** rules layer DONE. Next: fine-tune the classifier (deberta-v3-small, needs the safety set), then the LLM judge for caution. Then E7.
+   - **Can do now without the safety set:** E5 (embedder selection + hybrid retrieval).
    - **E5:** embedder selection (MiniLM vs bge-small vs e5-small) plus hybrid retrieval (BM25 + dense + RRF + cross-encoder rerank).
    - **Generator:** LoRA SFT (Qwen2.5-1.5B or newer, needs GPU: Colab/DCC/Modal), with grounding, novelty and safety checks, compared against prompting and the Claude API (E6). Ask before spending GPU or API money.
 3. **Phase 4, FastAPI** (`services/api`): endpoints from §10.4 (feed using two-tower + LinUCB + quality, explain, events, safety check, publish with the quality judge, onboarding), JWT via JWKS, Redis cache/limits, Sentry. The key goes in Render env vars.

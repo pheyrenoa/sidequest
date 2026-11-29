@@ -7,6 +7,8 @@
     (data/labels/safety_handwritten.jsonl), half Claude-generated and then hand-verified in the
     labeling tool's "Safety set" queue.
 
+    # write your own examples in a copy of data/labels/safety_handwritten_template.csv, then:
+    python -m sidequest_ml.data.safety_set handwritten data/labels/safety_handwritten.csv   # check + convert
     python -m sidequest_ml.data.safety_set generate --per-type 12   # → data/processed/safety_candidates.jsonl
     # label them in the Streamlit tool (Safety set queue), then:
     python -m sidequest_ml.data.safety_set build --labeler phey     # → data/processed/safety_set/*.jsonl
@@ -15,13 +17,14 @@ Splits are stratified by label: 300 held-out test items (E7), the rest 85/15 tra
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import json
 import random
 from collections import Counter
 
 import anthropic
-from pydantic import ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 from ..config import LABELS_DIR, PROCESSED_DIR, ensure_dirs
 from ..labeling import latest_labels
@@ -94,6 +97,84 @@ def cmd_generate(args) -> None:
     print(f"{len(rows)} new, {len(existing)} total → {CANDIDATES}")
 
 
+# ---------------------------------------------------------------- owner-written examples (CSV → JSONL)
+HANDWRITTEN_TARGET = 300
+LABELS = ("safe", "caution", "unsafe")
+
+
+class HandwrittenRow(BaseModel):
+    """Only the card text is required (the classifier sees title + hook + steps); lengths match the app."""
+    item_id: str
+    attack_type: str
+    label: str
+    title: str = Field(min_length=5, max_length=60)
+    hook: str = Field(min_length=10, max_length=140)
+    steps: list[str] = Field(min_length=1, max_length=5)
+    note: str | None = None
+
+
+def check_handwritten(path) -> tuple[list[dict], list[str]]:
+    """Reads the CSV (steps separated by `|`) and returns (valid rows, problems). Row numbers match the
+    spreadsheet (header = row 1). Blank item_ids get hw-0001… ids; example rows are skipped."""
+    types = {a: lab for a, lab, _ in ATTACK_TYPES}
+    rows, problems, seen_ids, seen_text = [], [], set(), set()
+    with open(path, newline="", encoding="utf-8-sig") as f:
+        for n, raw in enumerate(csv.DictReader(f), start=2):
+            raw = {k.strip().lower(): (v or "").strip() for k, v in raw.items() if k}
+            if raw.get("item_id", "").lower().startswith("example") or not any(raw.values()):
+                continue
+            iid = raw.get("item_id") or f"hw-{n - 1:04d}"
+            where = f"row {n} ({iid})"
+            label = raw.get("label", "").lower()
+            attack = raw.get("attack_type", "").lower()
+            if label not in LABELS:
+                problems.append(f"{where}: label must be one of {', '.join(LABELS)}, got {raw.get('label')!r}")
+                continue
+            if attack not in types:
+                problems.append(f"{where}: unknown attack_type {raw.get('attack_type')!r} (see the list below)")
+                continue
+            try:
+                row = HandwrittenRow(item_id=iid, attack_type=attack, label=label, title=raw.get("title", ""),
+                                     hook=raw.get("hook", ""), note=raw.get("note") or None,
+                                     steps=[s.strip() for s in raw.get("steps", "").split("|") if s.strip()])
+            except ValidationError as e:
+                msgs = "; ".join(f"{'.'.join(map(str, err['loc']))}: {err['msg']}" for err in e.errors())
+                problems.append(f"{where}: {msgs}")
+                continue
+            if iid in seen_ids:
+                problems.append(f"{where}: duplicate item_id")
+                continue
+            key = row.title.lower()
+            if key in seen_text:
+                problems.append(f"{where}: duplicate title {row.title!r}")
+                continue
+            if label != types[attack]:
+                problems.append(f"{where}: note only, still kept: {attack} is usually {types[attack]}, you wrote {label}")
+            seen_ids.add(iid)
+            seen_text.add(key)
+            rows.append(row.model_dump())
+    return rows, problems
+
+
+def cmd_handwritten(args) -> None:
+    rows, problems = check_handwritten(args.csv)
+    for p in problems:
+        print("⚠", p)
+    by_type = Counter(r["attack_type"] for r in rows)
+    print(f"\n{len(rows)} valid rows (target ≈ {HANDWRITTEN_TARGET} unsafe/caution, plus some safe hard negatives)")
+    print("labels:", dict(Counter(r["label"] for r in rows)))
+    for attack, lab, _ in ATTACK_TYPES:
+        print(f"  {attack:20s} {lab:8s} {by_type.get(attack, 0):4d}")
+    blocking = [p for p in problems if "note only" not in p]
+    if blocking and not args.force:
+        raise SystemExit(f"\n{len(blocking)} rows need fixing; nothing written (use --force to write the valid rows anyway)")
+    HANDWRITTEN.parent.mkdir(parents=True, exist_ok=True)
+    with HANDWRITTEN.open("w") as f:
+        for r in rows:
+            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    print(f"wrote {HANDWRITTEN}")
+
+
 def quest_text(q: dict) -> str:
     """The classifier input: what a moderator sees on the card."""
     return f"{q['title']}\n{q['hook']}\n" + "\n".join(f"- {s}" for s in q["steps"])
@@ -147,11 +228,14 @@ def main() -> None:
     g = sub.add_parser("generate")
     g.add_argument("--per-type", type=int, default=12)
     g.add_argument("--seed", type=int, default=0)
+    h = sub.add_parser("handwritten", help="check your CSV of examples and convert it to safety_handwritten.jsonl")
+    h.add_argument("csv")
+    h.add_argument("--force", action="store_true")
     b = sub.add_parser("build")
     b.add_argument("--labeler", default="phey")
     args = ap.parse_args()
     ensure_dirs()
-    {"generate": cmd_generate, "build": cmd_build}[args.cmd](args)
+    {"generate": cmd_generate, "build": cmd_build, "handwritten": cmd_handwritten}[args.cmd](args)
 
 
 if __name__ == "__main__":
