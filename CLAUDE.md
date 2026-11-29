@@ -32,7 +32,7 @@ The blueprint has been updated for all of these; they're listed here so you neve
   - Stop the stack when done.
 - **Hosted Supabase:**
   - Project ref `egzjyfzfhmlnhrrbuzem`. The migration history has been repaired.
-  - Migrations 000100–001000 are applied. `001100` and the seed are waiting for the owner to run `supabase db push --include-seed`.
+  - All migrations through `001100` and the catalog seed are applied (owner ran `supabase db push --include-seed`, 2026-11-29).
   - Never apply schema changes through the dashboard or the MCP connector. Add a migration file and `db push` it.
 - **App:**
   - Run with `cd apps/mobile && npx expo start`. Never run it from the repo root: that loads the root `.env` with secrets.
