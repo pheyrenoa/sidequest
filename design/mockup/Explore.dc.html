@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Explore</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FFFBEA;font-family:Inter,system-ui,sans-serif;color:#231942}
+*{box-sizing:border-box} a{color:inherit;text-decoration:none}
+.f{font-family:Fraunces,Georgia,serif;font-weight:600} .m{font-family:'Space Mono',monospace}
+.scr{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none}
+.ib{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:#231942;cursor:pointer;border-radius:50%}
+.btn{height:52px;border-radius:12px;background:#4E387E;color:#FFFFFF;font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;font-family:inherit;cursor:pointer}
+.btn2{height:52px;border-radius:12px;background:#FFFFFF;color:#4E387E;border:1.5px solid #4E387E;font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;cursor:pointer}
+.chip{height:40px;padding:0 14px;border-radius:10px;background:#F2EBF7;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px;border:0;font-family:inherit;color:#231942;cursor:pointer}
+.on{background:#4E387E;color:#FFFFFF}
+.pill{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:#F2EBF7;color:#5D5277;display:inline-flex;align-items:center;gap:4px}
+.card{background:#FFFFFF;border:1px solid #E4D9EE;border-radius:14px}
+.lbl{display:block;font-size:13px;font-weight:600;margin:0 0 8px}
+.in{width:100%;height:52px;border:0;border-radius:10px;background:#F2EBF7;padding:0 14px;font-family:inherit;font-size:16px;color:#231942}
+.h2{font-size:17px;font-weight:700;margin:0}
+.pin{position:absolute;width:30px;height:30px;border-radius:50%;background:#4E387E;color:#FFFFFF;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid #FFFFFF;box-shadow:0 2px 6px rgba(35,25,66,.25)} .seg{flex:1;height:36px;border:0;border-radius:8px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;color:#231942} .dl{position:absolute;font-family:'Space Mono',monospace;font-size:10px;font-weight:700;letter-spacing:.5px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#F4EEE2">
+  <svg width="390" height="844" viewBox="0 0 390 844" style="position:absolute;inset:0" aria-hidden="true">
+    <g stroke="#FFFFFF" stroke-width="7" fill="none" stroke-linecap="round"><path d="M-10 300 L400 250"/><path d="M-10 420 C120 400 260 440 400 410"/><path d="M180 -10 L210 860"/><path d="M60 -10 C90 300 40 600 110 860"/><path d="M300 -10 C280 300 340 520 310 860"/></g>
+    <g stroke="#FFFFFF" stroke-width="3" fill="none"><path d="M-10 180 L400 150"/><path d="M-10 540 L400 520"/><path d="M130 -10 L150 860"/><path d="M250 -10 L240 860"/></g>
+  </svg>
+  <span class="pin" style="left:196px;top:318px">6</span><span class="pin" style="left:226px;top:268px">3</span><span class="pin" style="left:316px;top:322px">4</span><span class="pin" style="left:60px;top:268px">5</span><span class="pin" style="left:70px;top:410px">7</span><span class="pin" style="left:200px;top:440px">2</span><span class="pin" style="left:216px;top:120px">3</span>
+  <a href="Search.dc.html" style="position:absolute;left:16px;right:16px;top:16px;height:48px;border-radius:999px;background:#FFFFFF;box-shadow:0 8px 24px rgba(35,25,66,.16);display:flex;align-items:center;gap:10px;padding:0 16px;font-size:15px;color:#5D5277"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>Search quests in Durham</a>
+  <div style="position:absolute;right:16px;bottom:452px;display:flex;flex-direction:column;gap:12px;align-items:center">
+    <button type="button" aria-label="Locate me" style="width:44px;height:44px;border-radius:50%;border:0;background:#FFFFFF;box-shadow:0 2px 8px rgba(35,25,66,.16);display:flex;align-items:center;justify-content:center;color:#231942;cursor:pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+    <a href="Post.dc.html" aria-label="Post a quest" style="width:56px;height:56px;border-radius:50%;background:#4E387E;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(35,25,66,.22)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
+  </div>
+  <div style="position:absolute;left:0;right:0;bottom:84px;height:356px;background:#FFFFFF;border-radius:24px 24px 0 0;box-shadow:0 -4px 24px rgba(35,25,66,.12);padding:8px 16px 0;display:flex;flex-direction:column;gap:12px">
+    <div style="align-self:center;width:36px;height:4px;border-radius:2px;background:#E4D9EE"></div>
+    <div style="display:flex;gap:4px;background:#F2EBF7;border-radius:10px;padding:3px">
+      <button type="button" class="seg" onClick="{{showD}}" style="background:{{dBg}}">On the map</button>
+      <button type="button" class="seg" onClick="{{showQ}}" style="background:{{qBg}}">Anywhere</button>
+    </div>
+    <div style="overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column">
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+        <a href="{{r.href}}" style="min-height:58px;display:flex;align-items:center;gap:12px;border-bottom:1px solid #E4D9EE">
+          <span style="width:12px;height:12px;border-radius:50%;background:{{r.color}};flex:none"></span>
+          <span style="flex:1;min-width:0"><span style="display:block;font-size:15px;font-weight:600">{{r.name}}</span><span style="display:block;font-size:12px;color:#5D5277">{{r.sub}}</span></span>
+          <span style="font-size:12px;font-weight:700;color:#4E387E;background:#EADCF5;border-radius:999px;padding:3px 8px">{{r.right}}</span>
+        </a>
+      </sc-for>
+    </div>
+  </div>
+  <div style="position:absolute;left:0;right:0;bottom:0"><dc-import name="TabBar" active="explore" hint-size="390px,84px"></dc-import></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 'd', dropped: true }; }
+  renderVals() {
+    const d = this.state.tab === 'd';
+    const districts = [
+      { href: 'DetailAI.dc.html', color: '#C9A800', name: 'Open-studio crawl', sub: 'Golden Belt Arts · 1.4 mi · Free · AI-made', right: 'New' },
+      { href: 'Detail.dc.html', color: '#4E387E', name: 'Trail mile, then a treat', sub: 'American Tobacco Trail · 0.8 mi · Under $20', right: '★ 4.6' },
+      { href: 'Detail.dc.html', color: '#4E387E', name: 'Bull City Mural Hunt', sub: 'Downtown murals · 0.4 mi · Free', right: '★ 4.7' },
+      { href: 'Detail.dc.html', color: '#4E387E', name: 'Plaque detective', sub: 'Brightleaf Square · 0.5 mi · Free', right: '★ 4.4' },
+      { href: 'Detail.dc.html', color: '#4E387E', name: 'Golden hour in the Gardens', sub: 'Duke Gardens · 0.3 mi · Free', right: '★ 4.8' }
+    ];
+    const quests = [
+      { href: 'DetailAnywhere.dc.html', color: '#9A6E9A', name: 'Make hwachae', sub: 'Anywhere · 45 min · Under $20', right: '★ 4.8' },
+      { href: 'DetailAnywhere.dc.html', color: '#9A6E9A', name: 'Film a 5-clip day', sub: 'Anywhere · 30 min · Free', right: '★ 4.5' },
+      { href: 'DetailAnywhere.dc.html', color: '#9A6E9A', name: 'Write a letter to future you', sub: 'Anywhere · 20 min · Free', right: '★ 4.6' },
+      { href: 'DetailAnywhere.dc.html', color: '#9A6E9A', name: 'Blind-taste three chip brands', sub: 'Anywhere · 20 min · Under $20', right: '★ 4.4' }
+    ];
+    return {
+      rows: d ? districts : quests, dBg: d ? '#FFFFFF' : 'transparent', qBg: d ? 'transparent' : '#FFFFFF',
+      showD: () => this.setState({ tab: 'd' }), showQ: () => this.setState({ tab: 'q' }),
+      dropped: this.state.dropped, hint: !this.state.dropped,
+      cancel: () => this.setState({ dropped: false }), drop: () => this.setState({ dropped: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,349 @@
+{
+"v": 3,
+"createdOnFiles": {
+"v": 1,
+"at": "2026-11-28T21:20:00Z"
+},
+"title": "Sidequest app mockup",
+"launch": {
+"view": "canvas"
+},
+"pages": [],
+"boards": {
+"Main.dc.html": {
+"x": 0,
+"y": 0,
+"w": 390,
+"h": 844,
+"title": "S01 Landing",
+"is_interactive": true
+},
+"SignIn.dc.html": {
+"x": 470,
+"y": 0,
+"w": 390,
+"h": 844,
+"title": "S02 Sign in (email code + username)",
+"is_interactive": true
+},
+"Interests.dc.html": {
+"x": 940,
+"y": 0,
+"w": 390,
+"h": 844,
+"title": "S03 Interests",
+"is_interactive": true
+},
+"Constraints.dc.html": {
+"x": 1410,
+"y": 0,
+"w": 390,
+"h": 844,
+"title": "S04 Constraints",
+"is_interactive": true
+},
+"DistrictPick.dc.html": {
+"x": 1880,
+"y": 0,
+"w": 390,
+"h": 844,
+"title": "S05 Location permission",
+"is_interactive": true
+},
+"Calibrate.dc.html": {
+"x": 2350,
+"y": 0,
+"w": 390,
+"h": 844,
+"title": "S06 Calibrate",
+"is_interactive": true
+},
+"Feed.dc.html": {
+"x": 0,
+"y": 1240,
+"w": 390,
+"h": 844,
+"title": "S10 Feed (icon filters + search)",
+"is_interactive": true
+},
+"Search.dc.html": {
+"x": 470,
+"y": 1240,
+"w": 390,
+"h": 844,
+"title": "S16 Search",
+"is_interactive": true
+},
+"Why.dc.html": {
+"x": 940,
+"y": 1240,
+"w": 390,
+"h": 844,
+"title": "S12 Why this quest?",
+"is_interactive": true
+},
+"Explore.dc.html": {
+"x": 1410,
+"y": 1240,
+"w": 390,
+"h": 844,
+"title": "S14 Explore",
+"is_interactive": true
+},
+"Detail.dc.html": {
+"x": 0,
+"y": 2480,
+"w": 390,
+"h": 844,
+"title": "S11 Quest detail (user quest + spin-offs)",
+"is_interactive": true
+},
+"DetailAI.dc.html": {
+"x": 470,
+"y": 2480,
+"w": 390,
+"h": 844,
+"title": "S11 Quest detail (AI-made quest)",
+"is_interactive": true
+},
+"PostSpinoff.dc.html": {
+"x": 940,
+"y": 2480,
+"w": 390,
+"h": 844,
+"title": "S18 Make a spin-off",
+"is_interactive": true
+},
+"Spinoff.dc.html": {
+"x": 1410,
+"y": 2480,
+"w": 390,
+"h": 844,
+"title": "Spin-off quest detail",
+"is_interactive": true
+},
+"Post.dc.html": {
+"x": 1880,
+"y": 2480,
+"w": 390,
+"h": 844,
+"title": "S18 Post a quest",
+"is_interactive": true
+},
+"Complete.dc.html": {
+"x": 2350,
+"y": 2480,
+"w": 390,
+"h": 844,
+"title": "S13 Complete quest",
+"is_interactive": true
+},
+"Reviews.dc.html": {
+"x": 2820,
+"y": 2480,
+"w": 390,
+"h": 844,
+"title": "S23 Quest logs (photos + replies)",
+"is_interactive": true
+},
+"Report.dc.html": {
+"x": 3290,
+"y": 2480,
+"w": 390,
+"h": 844,
+"title": "S27 Report quest",
+"is_interactive": true
+},
+"Passport.dc.html": {
+"x": 0,
+"y": 3720,
+"w": 390,
+"h": 844,
+"title": "S21 Passport",
+"is_interactive": true
+},
+"Followers.dc.html": {
+"x": 470,
+"y": 3720,
+"w": 390,
+"h": 844,
+"title": "Followers / Following / Find people",
+"is_interactive": true
+},
+"Profile.dc.html": {
+"x": 940,
+"y": 3720,
+"w": 390,
+"h": 844,
+"title": "S22 Public profile",
+"is_interactive": true
+},
+"Notifications.dc.html": {
+"x": 1410,
+"y": 3720,
+"w": 390,
+"h": 844,
+"title": "S24 Notifications",
+"is_interactive": true
+},
+"Settings.dc.html": {
+"x": 1880,
+"y": 3720,
+"w": 390,
+"h": 844,
+"title": "S25 Settings",
+"is_interactive": true
+},
+"EditPrefs.dc.html": {
+"x": 2350,
+"y": 3720,
+"w": 390,
+"h": 844,
+"title": "S26 Edit preferences",
+"is_interactive": true
+},
+"HowItWorks.dc.html": {
+"x": 0,
+"y": 4960,
+"w": 390,
+"h": 844,
+"title": "S28 How it works",
+"is_interactive": true
+},
+"Offline.dc.html": {
+"x": 470,
+"y": 4960,
+"w": 390,
+"h": 844,
+"title": "S29 Offline / error",
+"is_interactive": true
+},
+"Admin.dc.html": {
+"x": 940,
+"y": 4960,
+"w": 1280,
+"h": 800,
+"title": "S30 Admin (desktop)",
+"expand": "fill",
+"is_interactive": true
+},
+"Ticket.dc.html": {
+"x": 2300,
+"y": 4960,
+"w": 358,
+"h": 190,
+"title": "Component · Quest ticket"
+},
+"TabBar.dc.html": {
+"x": 2300,
+"y": 5230,
+"w": 390,
+"h": 84,
+"title": "Component · Tab bar",
+"is_interactive": true
+},
+"DetailAnywhere.dc.html": {
+"x": 3760,
+"y": 2480,
+"w": 390,
+"h": 844,
+"title": "S11 Quest detail (Anywhere, no map)",
+"is_interactive": true
+},
+"AllSpinoffs.dc.html": {
+"x": 4230,
+"y": 2480,
+"w": 390,
+"h": 844,
+"title": "All spin-offs",
+"is_interactive": true
+},
+"Carousel.dc.html": {
+"x": 2740,
+"y": 4960,
+"w": 358,
+"h": 378,
+"title": "Component · Photo carousel",
+"is_interactive": true
+}
+},
+"order": [
+"Main.dc.html",
+"SignIn.dc.html",
+"Interests.dc.html",
+"Constraints.dc.html",
+"DistrictPick.dc.html",
+"Calibrate.dc.html",
+"Feed.dc.html",
+"Search.dc.html",
+"Why.dc.html",
+"Explore.dc.html",
+"Detail.dc.html",
+"DetailAI.dc.html",
+"PostSpinoff.dc.html",
+"Spinoff.dc.html",
+"DetailAnywhere.dc.html",
+"AllSpinoffs.dc.html",
+"Post.dc.html",
+"Complete.dc.html",
+"Reviews.dc.html",
+"Report.dc.html",
+"Passport.dc.html",
+"Followers.dc.html",
+"Profile.dc.html",
+"Notifications.dc.html",
+"Settings.dc.html",
+"EditPrefs.dc.html",
+"HowItWorks.dc.html",
+"Offline.dc.html",
+"Admin.dc.html",
+"Ticket.dc.html",
+"TabBar.dc.html",
+"Carousel.dc.html"
+],
+"notes": {
+"t1": {
+"x": 0,
+"y": -280,
+"text": "Onboarding",
+"kind": "title1",
+"maxW": 2740
+},
+"t2": {
+"x": 0,
+"y": 960,
+"text": "Feed, search & explore",
+"kind": "title1",
+"maxW": 2270
+},
+"t3": {
+"x": 0,
+"y": 2200,
+"text": "Quests, spin-offs & completing",
+"kind": "title1",
+"maxW": 4620
+},
+"t4": {
+"x": 0,
+"y": 3440,
+"text": "Passport, social & settings",
+"kind": "title1",
+"maxW": 2740
+},
+"t5": {
+"x": 0,
+"y": 4680,
+"text": "System screens & components",
+"kind": "title1",
+"maxW": 3100
+},
+"n1": {
+"x": 2820,
+"y": 0,
+"w": 380,
+"text": "Press Play on any screen to click through.\n\nv4: photo stubs on tickets (purple stub when there's no photo), swipeable quest photos, quest logs with photos and replies, all accounts private with follow requests, Find people, people search, email code + username sign-up, calmer colors.",
+"fill": "purple"
+}
+},
+"designSystems": []
+}

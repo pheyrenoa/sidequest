@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Profile · Dee Johnson</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FFFBEA;font-family:Inter,system-ui,sans-serif;color:#231942}
+*{box-sizing:border-box} a{color:inherit;text-decoration:none}
+.f{font-family:Fraunces,Georgia,serif;font-weight:600} .m{font-family:'Space Mono',monospace}
+.scr{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none}
+.ib{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:#231942;cursor:pointer;border-radius:50%}
+.btn{height:52px;border-radius:12px;background:#4E387E;color:#FFFFFF;font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;font-family:inherit;cursor:pointer}
+.btn2{height:52px;border-radius:12px;background:#FFFFFF;color:#4E387E;border:1.5px solid #4E387E;font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;cursor:pointer}
+.chip{height:40px;padding:0 14px;border-radius:10px;background:#F2EBF7;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px;border:0;font-family:inherit;color:#231942;cursor:pointer}
+.on{background:#4E387E;color:#FFFFFF}
+.pill{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:#F2EBF7;color:#5D5277;display:inline-flex;align-items:center;gap:4px}
+.card{background:#FFFFFF;border:1px solid #E4D9EE;border-radius:14px}
+.lbl{display:block;font-size:13px;font-weight:600;margin:0 0 8px}
+.in{width:100%;height:52px;border:0;border-radius:10px;background:#F2EBF7;padding:0 14px;font-family:inherit;font-size:16px;color:#231942}
+.h2{font-size:17px;font-weight:700;margin:0}
+.seg{flex:1;height:36px;border:0;border-radius:8px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;color:#231942} .mini{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Space Mono',monospace;font-size:9px;font-weight:700;transform:rotate(-8deg);background:#EADCF5;color:#4E387E;border:2px solid #4E387E}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#FFFBEA">
+ <div class="scr" style="padding-bottom:110px">
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 6px">
+    <a href="Detail.dc.html" class="ib" aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>
+    <button type="button" class="ib" aria-label="More: report or block"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
+  </div>
+  <div style="padding:0 16px;display:flex;flex-direction:column;gap:14px">
+    <div style="display:flex;align-items:center;gap:14px">
+      <span style="width:72px;height:72px;border-radius:50%;background:#4E387E;color:#FFFFFF;font-size:26px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">D</span>
+      <div><div class="f" style="font-size:22px;line-height:28px">Dee Johnson</div><div style="font-size:13px;color:#5D5277">@dee_bullcity</div></div>
+    </div>
+    <p style="margin:0;font-size:15px;line-height:22px">Durham native. Hidden gems, old signs, and anything with a good story.</p>
+    <div style="display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:6px;text-align:center">
+      <div><div style="font-weight:700;font-size:16px">1.2k</div><div style="font-size:11px;color:#5D5277">followers</div></div>
+      <div><div style="font-weight:700;font-size:16px">210</div><div style="font-size:11px;color:#5D5277">following</div></div>
+      <div><div style="font-weight:700;font-size:16px">63</div><div style="font-size:11px;color:#5D5277">quests done</div></div>
+      <div style="background:#EADCF5;border-radius:10px;padding:2px 0"><div style="font-weight:700;font-size:16px;color:#4E387E">12</div><div style="font-size:11px;color:#4E387E">spin-offs inspired</div></div>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button type="button" onClick="{{toggle}}" style="flex:1;height:46px;border-radius:12px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{bg}};color:{{fg}};border:{{border}}">{{label}}</button>
+      <button type="button" class="btn2" style="height:46px;padding:0 18px">Share</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;font-size:13px;color:#5D5277">
+      <span style="display:flex"><span style="width:22px;height:22px;border-radius:50%;background:#9A6E9A;border:2px solid #FFFBEA"></span><span style="width:22px;height:22px;border-radius:50%;background:#571B7E;border:2px solid #FFFBEA;margin-left:-8px"></span></span>
+      <span>Followed by <strong style="color:#231942">Jordan</strong>, <strong style="color:#231942">Priya</strong> and 3 others you follow</span>
+    </div>
+  </div>
+  <div style="position:sticky;top:0;z-index:2;background:#FFFBEA;padding:12px 16px">
+    <div style="display:flex;gap:4px;background:#F2EBF7;border-radius:10px;padding:3px">
+      <button type="button" class="seg" onClick="{{showP}}" style="background:{{pBg}}">Posted 41</button>
+      <button type="button" class="seg" onClick="{{showD}}" style="background:{{dBg}}">Done 63</button>
+    </div>
+  </div>
+  <div style="padding:0 16px;display:flex;flex-direction:column;gap:12px">
+    <sc-if value="{{showItems}}" hint-placeholder-val="{{true}}"><sc-for list="{{items}}" as="q" hint-placeholder-count="3"><dc-import name="Ticket" q="{{q}}" hint-size="100%,190px"></dc-import></sc-for></sc-if>
+    <sc-if value="{{locked}}" hint-placeholder-val="{{false}}">
+      <div class="card" style="padding:24px 18px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center">
+        <span style="width:48px;height:48px;border-radius:50%;background:#F2EBF7;color:#4E387E;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+        <div class="f" style="font-size:18px">This account is private</div>
+        <div style="font-size:14px;color:#5D5277">Dee's posted quests are public, but what they've done is only visible to approved followers.</div>
+      </div>
+    </sc-if>
+    <div style="font-size:12px;color:#5D5277;line-height:18px">Completions show as "this week" or later, never in real time.</div>
+  </div>
+ </div>
+ <div style="position:absolute;left:0;right:0;bottom:0"><dc-import name="TabBar" active="feed" hint-size="390px,84px"></dc-import></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { st: 'following', seg: 'p' }; }
+  renderVals() {
+    const stt = this.state.st, f = stt !== 'none', posted = this.state.seg === 'p';
+    const P = [
+      { href: 'Detail.dc.html', place: 'American Tobacco Trail', no: '0388', photo: 'trail', title: 'Trail mile, then a treat', hook: 'One mile of the Tobacco Trail, then something cold. 3 spin-offs.', min: '60', cost: 'Under $20', dist: '0.8 mi', setting: 'Outdoors', group: 'Any', rating: '4.6', count: '22', by: '@dee_bullcity', xp: '30' },
+      { href: 'Detail.dc.html', place: 'Downtown murals', no: '0142', photo: 'murals', title: 'Bull City Mural Hunt', hook: 'Find five murals and pick a favorite to photograph.', min: '75', cost: 'Free', dist: '0.4 mi', setting: 'Outdoors', group: 'Solo/pair', rating: '4.7', count: '31', by: '@dee_bullcity', xp: '40' }
+    ];
+    const D = [
+      { href: 'DetailAI.dc.html', place: 'Golden Belt Arts', no: '0511', photo: '', title: 'Open-studio crawl', hook: 'Completed this week · rated 5', min: '90', cost: 'Free', dist: '1.4 mi', setting: 'Indoors', group: 'Solo/pair', rating: '4.6', count: '9', by: 'Sidequest AI', xp: '45', ai: true },
+      { href: 'Spinoff.dc.html', place: 'American Tobacco Trail', no: '0602', photo: 'sunset', title: 'Trail mile, then a porch-swing sunset', hook: 'Completed last week · rated 5', min: '60', cost: 'Free', dist: '0.8 mi', setting: 'Outdoors', group: 'Any', rating: '4.8', count: '6', by: '@jordan_k', xp: '30', spin: true }
+    ];
+    return {
+      label: stt === 'following' ? 'Following' : stt === 'requested' ? 'Requested' : 'Request to follow', bg: f ? '#FFFFFF' : '#4E387E', fg: f ? '#4E387E' : '#FFFFFF', border: f ? '1.5px solid #4E387E' : '0',
+      toggle: () => this.setState({ st: stt === 'none' ? 'requested' : 'none' }),
+      showItems: posted || stt === 'following', locked: !posted && stt !== 'following',
+      pBg: posted ? '#FFFFFF' : 'transparent', dBg: posted ? 'transparent' : '#FFFFFF',
+      showP: () => this.setState({ seg: 'p' }), showD: () => this.setState({ seg: 'd' }),
+      items: posted ? P : D
+    };
+  }
+}
+</script>
+</body>
+</html>

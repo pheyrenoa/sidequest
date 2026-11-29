@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sidequest admin</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FFFBEA;font-family:Inter,system-ui,sans-serif;color:#231942}
+*{box-sizing:border-box} a{color:inherit;text-decoration:none}
+.f{font-family:Fraunces,Georgia,serif;font-weight:600} .m{font-family:'Space Mono',monospace}
+.scr{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none}
+.ib{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:#231942;cursor:pointer;border-radius:50%}
+.btn{height:52px;border-radius:12px;background:#4E387E;color:#FFFFFF;font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;font-family:inherit;cursor:pointer}
+.btn2{height:52px;border-radius:12px;background:#FFFFFF;color:#4E387E;border:1.5px solid #4E387E;font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;cursor:pointer}
+.chip{height:40px;padding:0 14px;border-radius:10px;background:#F2EBF7;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px;border:0;font-family:inherit;color:#231942;cursor:pointer}
+.on{background:#4E387E;color:#FFFFFF}
+.pill{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:#F2EBF7;color:#5D5277;display:inline-flex;align-items:center;gap:4px}
+.card{background:#FFFFFF;border:1px solid #E4D9EE;border-radius:14px}
+.lbl{display:block;font-size:13px;font-weight:600;margin:0 0 8px}
+.in{width:100%;height:52px;border:0;border-radius:10px;background:#F2EBF7;padding:0 14px;font-family:inherit;font-size:16px;color:#231942}
+.h2{font-size:17px;font-weight:700;margin:0}
+
+</style>
+</helmet>
+CSS: .tb{width:100%;border-collapse:collapse;min-width:720px} .tb th{text-align:left;font-size:12px;color:#5D5277;font-weight:700;padding:10px 12px;border-bottom:1px solid #E4D9EE} .tb td{padding:12px;border-bottom:1px solid #F0E9F6;font-size:14px;vertical-align:middle} .tag{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px}
+<div style="min-height:800px;background:#FFFBEA;display:flex;flex-wrap:wrap">
+  <aside style="flex:1 1 220px;max-width:260px;background:#4E387E;color:#FFFFFF;padding:24px 18px;display:flex;flex-direction:column;gap:6px">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:20px"><span style="width:28px;height:28px;border-radius:8px;background:#FFE87C;display:flex;align-items:center;justify-content:center"><span style="width:12px;height:12px;border-radius:3px;background:#4E387E;transform:rotate(45deg)"></span></span><span class="f" style="font-size:20px">Sidequest admin</span></div>
+    <button type="button" onClick="{{showM}}" style="height:44px;border:0;border-radius:10px;text-align:left;padding:0 14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{mBg}};color:{{mFg}}">Moderation · 4</button>
+    <button type="button" onClick="{{showG}}" style="height:44px;border:0;border-radius:10px;text-align:left;padding:0 14px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;background:{{gBg}};color:{{gFg}}">Generation runs</button>
+  </aside>
+  <main style="flex:999 1 560px;min-width:0;padding:28px 32px;display:flex;flex-direction:column;gap:20px">
+    <sc-if value="{{isM}}" hint-placeholder-val="{{true}}">
+      <div><h1 class="f" style="margin:0;font-size:28px">Moderation queue</h1><p style="margin:6px 0 0;color:#5D5277;font-size:14px">Borderline user posts and reported quests. AI candidates that fail checks are dropped, not queued.</p></div>
+      <div class="card" style="overflow-x:auto">
+        <table class="tb">
+          <tr><th>Quest</th><th>Author</th><th>Flagged by</th><th>Reason</th><th>Submitted</th><th>Action</th></tr>
+          <sc-for list="{{mods}}" as="m" hint-placeholder-count="4">
+            <tr><td><strong>{{m.title}}</strong></td><td>{{m.author}}</td><td><span class="tag" style="background:{{m.fbg}};color:#4E387E">{{m.by}}</span></td><td style="color:#5D5277">{{m.reason}}</td><td style="color:#5D5277">{{m.when}}</td>
+            <td><div style="display:flex;gap:6px"><button type="button" style="height:34px;padding:0 12px;border-radius:8px;border:0;background:#4E387E;color:#FFFFFF;font-family:inherit;font-weight:700;cursor:pointer">Approve</button><button type="button" style="height:34px;padding:0 12px;border-radius:8px;border:1.5px solid #B3261E;background:#FFFFFF;color:#B3261E;font-family:inherit;font-weight:700;cursor:pointer">Remove</button></div></td></tr>
+          </sc-for>
+        </table>
+      </div>
+    </sc-if>
+    <sc-if value="{{isG}}" hint-placeholder-val="{{false}}">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px"><div><h1 class="f" style="margin:0;font-size:28px">Generation runs</h1><p style="margin:6px 0 0;color:#5D5277;font-size:14px">Each run turns new places into AI-made quests. Sample rows shown.</p></div><button type="button" class="btn" style="height:44px;padding:0 18px">Run now for a place</button></div>
+      <div class="card" style="overflow-x:auto">
+        <table class="tb">
+          <tr><th>Run</th><th>Trigger</th><th>Places</th><th>Ideas written</th><th>Passed safety</th><th>Passed "not a copy"</th><th>Published</th><th>Model</th></tr>
+          <sc-for list="{{runs}}" as="r" hint-placeholder-count="3">
+            <tr><td class="m">{{r.id}}</td><td>{{r.trig}}</td><td>{{r.p}}</td><td>{{r.c}}</td><td>{{r.s}}</td><td>{{r.n}}</td><td><strong>{{r.pub}}</strong></td><td><span class="tag" style="background:#F2EBF7;color:#4E387E">{{r.m}}</span></td></tr>
+          </sc-for>
+        </table>
+      </div>
+    </sc-if>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 'm' }; }
+  renderVals() {
+    const m = this.state.tab === 'm';
+    return {
+      isM: m, isG: !m,
+      mBg: m ? '#FFFFFF' : 'transparent', mFg: m ? '#4E387E' : '#FFFFFF', gBg: m ? 'transparent' : '#FFE87C', gFg: m ? '#FFFFFF' : '#4E387E',
+      showM: () => this.setState({ tab: 'm' }), showG: () => this.setState({ tab: 'g' }),
+      mods: [
+        { title: 'Rooftop sunset spot', author: '@newuser22', by: 'Classifier', fbg: '#FFE87C', reason: 'Possible restricted access', when: '12 min ago' },
+        { title: 'Ninth Street record dig', author: '@maya_explores', by: 'Classifier', fbg: '#FFE87C', reason: 'Mentions a private shop basement', when: '1 hr ago' },
+        { title: 'Plaque detective', author: '@nia_b', by: '3 reports', fbg: '#EADCF5', reason: 'Place closed or wrong info', when: 'Today' },
+        { title: 'Creek crossing challenge', author: '@alexr', by: 'Classifier', fbg: '#FFE87C', reason: 'Water safety', when: 'Yesterday' }
+      ],
+      runs: [
+        { id: 'run-0412', trig: 'Weekly refresh', p: '14', c: '56', s: '51', n: '33', pub: '24', m: 'lora-v3' },
+        { id: 'run-0411', trig: 'User new place', p: '1', c: '4', s: '4', n: '3', pub: '2', m: 'lora-v3' },
+        { id: 'run-0408', trig: 'Gap-fill', p: '9', c: '36', s: '31', n: '20', pub: '15', m: 'fallback' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

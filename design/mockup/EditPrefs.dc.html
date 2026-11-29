@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Edit preferences</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FFFBEA;font-family:Inter,system-ui,sans-serif;color:#231942}
+*{box-sizing:border-box} a{color:inherit;text-decoration:none}
+.f{font-family:Fraunces,Georgia,serif;font-weight:600} .m{font-family:'Space Mono',monospace}
+.scr{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none}
+.ib{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:#231942;cursor:pointer;border-radius:50%}
+.btn{height:52px;border-radius:12px;background:#4E387E;color:#FFFFFF;font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;font-family:inherit;cursor:pointer}
+.btn2{height:52px;border-radius:12px;background:#FFFFFF;color:#4E387E;border:1.5px solid #4E387E;font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;cursor:pointer}
+.chip{height:40px;padding:0 14px;border-radius:10px;background:#F2EBF7;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px;border:0;font-family:inherit;color:#231942;cursor:pointer}
+.on{background:#4E387E;color:#FFFFFF}
+.pill{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:#F2EBF7;color:#5D5277;display:inline-flex;align-items:center;gap:4px}
+.card{background:#FFFFFF;border:1px solid #E4D9EE;border-radius:14px}
+.lbl{display:block;font-size:13px;font-weight:600;margin:0 0 8px}
+.in{width:100%;height:52px;border:0;border-radius:10px;background:#F2EBF7;padding:0 14px;font-family:inherit;font-size:16px;color:#231942}
+.h2{font-size:17px;font-weight:700;margin:0}
+
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#FFFBEA">
+  <div style="height:56px;display:flex;align-items:center;padding:0 6px;position:relative">
+    <a href="Settings.dc.html" class="ib" aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>
+    <span style="position:absolute;left:0;right:0;text-align:center;font-size:17px;font-weight:700;pointer-events:none">Interests &amp; preferences</span>
+  </div>
+  <div style="position:absolute;left:0;right:0;top:56px;bottom:168px;overflow-y:auto;scrollbar-width:none;padding:8px 16px 24px;display:flex;flex-direction:column;gap:22px">
+    <div>
+      <p class="lbl">Interests</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{chips}}" as="c" hint-placeholder-count="12"><button type="button" class="chip" onClick="{{c.toggle}}" aria-pressed="{{c.aria}}" style="background:{{c.bg}};color:{{c.fg}}">{{c.label}}</button></sc-for></div>
+    </div>
+    <div><p class="lbl">Usual time</p><div style="display:flex;flex-wrap:wrap;gap:8px"><span class="chip">Under 1 hr</span><span class="chip on" style="color:#FFFFFF">1–2 hr</span><span class="chip">2–4 hr</span><span class="chip">Half day</span></div></div>
+    <div><p class="lbl">Price</p><div style="display:flex;flex-wrap:wrap;gap:8px"><span class="chip">Free</span><span class="chip on" style="color:#FFFFFF">Budget-friendly</span><span class="chip">Splurge</span></div></div>
+    <div><p class="lbl">Measure distances from</p><div style="display:flex;align-items:center;gap:10px;background:#F2EBF7;border-radius:10px;padding:12px;font-size:15px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4E387E" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg><span style="flex:1">My current location</span><span style="font-size:13px;font-weight:700;color:#4E387E">Change</span></div></div>
+    <a href="Calibrate.dc.html" class="card" style="padding:14px;display:flex;align-items:center;gap:12px"><span style="width:40px;height:40px;border-radius:10px;background:#EADCF5;color:#4E387E;display:flex;align-items:center;justify-content:center;font-weight:700">8</span><span style="flex:1"><span style="display:block;font-weight:700">Recalibrate</span><span style="display:block;font-size:13px;color:#5D5277">Redo the 8-card gut check</span></span></a>
+  </div>
+  <div style="position:absolute;left:0;right:0;bottom:84px;padding:12px 16px;background:#FFFBEA;border-top:1px solid #E4D9EE"><a href="Settings.dc.html" class="btn">Save</a></div>
+  <div style="position:absolute;left:0;right:0;bottom:0"><dc-import name="TabBar" active="passport" hint-size="390px,84px"></dc-import></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { sel: ['Outdoors & trails', 'History', 'Art & murals', 'Hidden gems', 'Books'] }; }
+  renderVals() {
+    const all = ['Food & drink', 'Outdoors & trails', 'Art & murals', 'History', 'Music & nightlife', 'Thrift & shopping', 'Books', 'Fitness', 'Photography', 'Hidden gems', 'Games & puzzles', 'Campus life'];
+    const sel = this.state.sel;
+    return { chips: all.map((label) => { const on = sel.includes(label); return { label, aria: on ? 'true' : 'false', bg: on ? '#4E387E' : '#F2EBF7', fg: on ? '#FFFFFF' : '#231942', toggle: () => this.setState({ sel: on ? sel.filter((s) => s !== label) : sel.concat(label) }) }; }) };
+  }
+}
+</script>
+</body>
+</html>

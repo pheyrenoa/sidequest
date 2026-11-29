@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sign in · email code + username</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FFFBEA;font-family:Inter,system-ui,sans-serif;color:#231942}
+*{box-sizing:border-box} a{color:inherit;text-decoration:none}
+.f{font-family:Fraunces,Georgia,serif;font-weight:600} .m{font-family:'Space Mono',monospace}
+.scr{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none}
+.ib{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:#231942;cursor:pointer;border-radius:50%}
+.btn{height:52px;border-radius:12px;background:#4E387E;color:#FFFFFF;font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;font-family:inherit;cursor:pointer}
+.btn2{height:52px;border-radius:12px;background:#FFFFFF;color:#4E387E;border:1.5px solid #4E387E;font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;cursor:pointer}
+.chip{height:40px;padding:0 14px;border-radius:10px;background:#F2EBF7;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px;border:0;font-family:inherit;color:#231942;cursor:pointer}
+.on{background:#4E387E;color:#FFFFFF}
+.pill{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:#F2EBF7;color:#5D5277;display:inline-flex;align-items:center;gap:4px}
+.card{background:#FFFFFF;border:1px solid #E4D9EE;border-radius:14px}
+.lbl{display:block;font-size:13px;font-weight:600;margin:0 0 8px}
+.in{width:100%;height:52px;border:0;border-radius:10px;background:#F2EBF7;padding:0 14px;font-family:inherit;font-size:16px;color:#231942}
+.h2{font-size:17px;font-weight:700;margin:0}
+.cd{width:46px;height:56px;border-radius:10px;background:#F2EBF7;display:flex;align-items:center;justify-content:center;font-family:'Space Mono',monospace;font-size:22px;font-weight:700;color:#231942}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#FFFBEA;padding:8px 20px 32px;display:flex;flex-direction:column">
+  <button type="button" onClick="{{back}}" class="ib" aria-label="Back" style="margin-left:-12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+  <sc-if value="{{isEmail}}" hint-placeholder-val="{{true}}">
+    <h1 class="f" style="margin:16px 0 0;font-size:30px;line-height:36px">Sign in or create an account</h1>
+    <p style="margin:10px 0 0;font-size:16px;line-height:24px;color:#5D5277">We'll email you a 6-digit code. No password.</p>
+    <label class="lbl" for="em" style="margin-top:28px">Email</label>
+    <input id="em" class="in" type="email" value="maya.chen@duke.edu">
+    <button type="button" onClick="{{toCode}}" class="btn" style="margin-top:16px">Send code</button>
+  </sc-if>
+  <sc-if value="{{isCode}}" hint-placeholder-val="{{false}}">
+    <h1 class="f" style="margin:16px 0 0;font-size:30px;line-height:36px">Enter your code</h1>
+    <p style="margin:10px 0 0;font-size:16px;line-height:24px;color:#5D5277">Sent to maya.chen@duke.edu. It expires in 10 minutes.</p>
+    <div role="group" aria-label="6-digit code" style="display:flex;gap:8px;margin-top:28px"><span class="cd">4</span><span class="cd">8</span><span class="cd">1</span><span class="cd">9</span><span class="cd">2</span><span class="cd" style="border:2px solid #4E387E;background:#FFFFFF">7</span></div>
+    <button type="button" onClick="{{toUser}}" class="btn" style="margin-top:20px">Verify</button>
+    <div style="display:flex;justify-content:space-between;margin-top:14px;font-size:14px"><button type="button" onClick="{{back}}" style="border:0;background:none;font-family:inherit;font-size:14px;font-weight:700;color:#4E387E;cursor:pointer;padding:0;height:36px">Change email</button><span style="color:#5D5277;align-self:center">Resend in 30s</span></div>
+  </sc-if>
+  <sc-if value="{{isUser}}" hint-placeholder-val="{{false}}">
+    <h1 class="f" style="margin:16px 0 0;font-size:30px;line-height:36px">Pick a username</h1>
+    <p style="margin:10px 0 0;font-size:16px;line-height:24px;color:#5D5277">This is how people find and request to follow you. Your account is private.</p>
+    <label class="lbl" for="un" style="margin-top:28px">Username</label>
+    <div style="display:flex;align-items:center;height:52px;border-radius:10px;background:#F2EBF7;padding:0 14px;gap:2px;border:2px solid {{ubd}}"><span style="font-size:16px;color:#5D5277">@</span><input id="un" value="{{uname}}" onChange="{{onU}}" style="flex:1;border:0;background:none;font-family:inherit;font-size:16px;color:#231942;outline:none;min-width:0"></div>
+    <div style="font-size:13px;margin-top:8px;color:{{ucol}};font-weight:600">{{umsg}}</div>
+    <label class="lbl" for="dn" style="margin-top:18px">Display name</label>
+    <input id="dn" class="in" value="Maya Chen">
+    <a href="Interests.dc.html" class="btn" style="margin-top:20px;opacity:{{uop}}">Continue</a>
+  </sc-if>
+  <p style="margin-top:auto;font-size:12px;line-height:18px;color:#5D5277">By continuing you agree to the Terms and Privacy Policy.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { step: 'email', u: 'maya_explores' }; }
+  renderVals() {
+    const st = this.state.step, u = this.state.u.trim().toLowerCase();
+    const taken = ['dee_bullcity', 'jordan_k', 'maya'].includes(u), bad = !/^[a-z0-9_.]{3,20}$/.test(u);
+    return {
+      isEmail: st === 'email', isCode: st === 'code', isUser: st === 'user',
+      toCode: () => this.setState({ step: 'code' }), toUser: () => this.setState({ step: 'user' }),
+      back: () => this.setState({ step: st === 'user' ? 'code' : 'email' }),
+      uname: this.state.u, onU: (e) => this.setState({ u: e.target.value }),
+      umsg: bad ? '3–20 letters, numbers, _ or .' : taken ? '@' + u + ' is taken' : '@' + u + ' is available',
+      ucol: bad || taken ? '#B3261E' : '#2F6B4C', ubd: bad || taken ? '#B3261E' : '#2F6B4C', uop: bad || taken ? '0.45' : '1'
+    };
+  }
+}
+</script>
+</body>
+</html>

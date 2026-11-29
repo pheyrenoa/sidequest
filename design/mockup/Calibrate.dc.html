@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Onboarding · Calibrate</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FFFBEA;font-family:Inter,system-ui,sans-serif;color:#231942}
+*{box-sizing:border-box} a{color:inherit;text-decoration:none}
+.f{font-family:Fraunces,Georgia,serif;font-weight:600} .m{font-family:'Space Mono',monospace}
+.scr{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none}
+.ib{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:#231942;cursor:pointer;border-radius:50%}
+.btn{height:52px;border-radius:12px;background:#4E387E;color:#FFFFFF;font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;font-family:inherit;cursor:pointer}
+.btn2{height:52px;border-radius:12px;background:#FFFFFF;color:#4E387E;border:1.5px solid #4E387E;font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;cursor:pointer}
+.chip{height:40px;padding:0 14px;border-radius:10px;background:#F2EBF7;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px;border:0;font-family:inherit;color:#231942;cursor:pointer}
+.on{background:#4E387E;color:#FFFFFF}
+.pill{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:#F2EBF7;color:#5D5277;display:inline-flex;align-items:center;gap:4px}
+.card{background:#FFFFFF;border:1px solid #E4D9EE;border-radius:14px}
+.lbl{display:block;font-size:13px;font-weight:600;margin:0 0 8px}
+.in{width:100%;height:52px;border:0;border-radius:10px;background:#F2EBF7;padding:0 14px;font-family:inherit;font-size:16px;color:#231942}
+.h2{font-size:17px;font-weight:700;margin:0}
+.rb{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:inherit}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#FFFBEA;padding:16px 16px 0;display:flex;flex-direction:column">
+  <div style="display:flex;align-items:center;gap:12px">
+    <a href="DistrictPick.dc.html" class="ib" aria-label="Back" style="margin-left:-10px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>
+    <div style="flex:1;display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:4px">
+      <span style="height:5px;border-radius:3px;background:#4E387E"></span><span style="height:5px;border-radius:3px;background:#4E387E"></span><span style="height:5px;border-radius:3px;background:#4E387E"></span><span style="height:5px;border-radius:3px;background:#4E387E"></span>
+    </div>
+    <a href="Feed.dc.html" style="height:44px;display:flex;align-items:center;padding:0 4px;font-size:15px;font-weight:700;color:#4E387E">Skip</a>
+  </div>
+  <div class="m" style="font-size:11px;letter-spacing:1px;color:#5D5277;margin-top:14px">STEP 4 OF 4</div>
+  <h1 class="f" style="margin:8px 0 0;font-size:32px;line-height:38px">Quick gut check</h1>
+  <p style="margin:8px 0 0;font-size:16px;line-height:24px;color:#5D5277">Would you do this? Swipe or tap.</p>
+  <sc-if value="{{going}}" hint-placeholder-val="{{true}}">
+    <div style="position:relative;margin-top:40px;height:250px">
+      <div style="position:absolute;left:24px;right:24px;top:30px;height:190px;border-radius:14px;background:#EADCF5;transform:rotate(3deg)"></div>
+      <div style="position:absolute;left:12px;right:12px;top:16px;height:200px;border-radius:14px;background:#F2EBF7;transform:rotate(-2deg)"></div>
+      <div style="position:absolute;left:0;right:0;top:0"><dc-import name="Ticket" q="{{card}}" hint-size="100%,200px"></dc-import></div>
+    </div>
+    <div style="display:flex;justify-content:center;align-items:center;gap:36px;margin-top:20px">
+      <button type="button" class="rb" onClick="{{no}}" aria-label="Nah" style="background:#FFFFFF;border:2px solid #4E387E;color:#4E387E"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      <div class="m" style="font-size:14px;font-weight:700;color:#5D5277;min-width:52px;text-align:center">{{counter}}</div>
+      <button type="button" class="rb" onClick="{{yes}}" aria-label="Yes" style="background:#4E387E;border:0;color:#FFFFFF"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
+    </div>
+  </sc-if>
+  <sc-if value="{{done}}" hint-placeholder-val="{{false}}">
+    <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding-bottom:80px">
+      <div style="width:84px;height:84px;border-radius:50%;background:#EADCF5;color:#4E387E;display:flex;align-items:center;justify-content:center"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div>
+      <div class="f" style="font-size:26px">Your feed is ready</div>
+      <div style="font-size:15px;color:#5D5277">{{yesCount}} yes · {{noCount}} nah</div>
+      <a href="Feed.dc.html" class="btn" style="padding:0 32px">See my feed</a>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { i: 2, yes: 2 }; }
+  renderVals() {
+    const base = { href: '#', rating: '4.6', count: '12', group: 'Solo/pair' };
+    const C = [
+      { place: 'Downtown murals', no: '0142', photo: 'murals', title: 'Bull City Mural Hunt', hook: 'Find five murals and pick a favorite to photograph.', min: '75', cost: 'Free', dist: '0.4 mi', setting: 'Outdoors', by: '@dee_bullcity', xp: '40' },
+      { place: 'Ninth Street shops', no: '0213', photo: 'books', title: 'Thrift a full outfit', hook: 'Build a whole look on a small budget.', min: '90', cost: 'Under $20', dist: '0.6 mi', setting: 'Indoors', by: '@nia_b', xp: '40' },
+      { place: 'Brightleaf Square', no: '0230', photo: 'plaque', title: 'Plaque detective', hook: 'Find three historic plaques and read every word.', min: '45', cost: 'Free', dist: '0.5 mi', setting: 'Outdoors', by: '@nia_b', xp: '25' },
+      { place: 'American Tobacco Trail', no: '0388', photo: 'trail', title: 'Trail mile, then a treat', hook: 'One mile of the Tobacco Trail, then something cold.', min: '60', cost: 'Under $20', dist: '0.8 mi', setting: 'Outdoors', by: '@dee_bullcity', xp: '30' },
+      { place: 'Duke Gardens', no: '0105', photo: 'gardens', title: 'Golden hour in the Gardens', hook: 'Catch sunset from the terraces with your phone away.', min: '60', cost: 'Free', dist: '0.3 mi', setting: 'Outdoors', by: '@priya.s', xp: '25' },
+      { place: 'Golden Belt Arts', no: '0511', photo: '', title: 'Open-studio crawl', hook: 'Visit three studios and ask each artist one question.', min: '90', cost: 'Free', dist: '1.4 mi', setting: 'Indoors', by: 'Sidequest AI', xp: '45', ai: true },
+      { place: 'Lakewood Ave trucks', no: '0477', photo: 'tacos', title: 'Taco truck taste-off', hook: 'Try the same taco at two trucks and crown a winner.', min: '60', cost: 'Under $20', dist: '2.1 mi', setting: 'Outdoors', by: '@dee_bullcity', xp: '30' },
+      { place: 'Clay studio on Geer St', no: '0590', photo: 'pottery', title: 'Drop-in pottery night', hook: 'Bring home one wobbly bowl from a drop-in wheel class.', min: '150', cost: 'Splurge', dist: '1.4 mi', setting: 'Indoors', by: '@priya.s', xp: '50' }
+    ];
+    const i = this.state.i;
+    const step = (liked) => () => this.setState({ i: i + 1, yes: this.state.yes + (liked ? 1 : 0) });
+    return { going: i < 8, done: i >= 8, card: Object.assign({}, base, C[Math.min(i, 7)]), counter: Math.min(i + 1, 8) + '/8', yes: step(true), no: step(false), yesCount: this.state.yes, noCount: 8 - this.state.yes };
+  }
+}
+</script>
+</body>
+</html>

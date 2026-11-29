@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Report quest</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FFFBEA;font-family:Inter,system-ui,sans-serif;color:#231942}
+*{box-sizing:border-box} a{color:inherit;text-decoration:none}
+.f{font-family:Fraunces,Georgia,serif;font-weight:600} .m{font-family:'Space Mono',monospace}
+.scr{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none}
+.ib{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:#231942;cursor:pointer;border-radius:50%}
+.btn{height:52px;border-radius:12px;background:#4E387E;color:#FFFFFF;font-weight:600;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;font-family:inherit;cursor:pointer}
+.btn2{height:52px;border-radius:12px;background:#FFFFFF;color:#4E387E;border:1.5px solid #4E387E;font-weight:600;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;cursor:pointer}
+.chip{height:40px;padding:0 14px;border-radius:10px;background:#F2EBF7;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px;border:0;font-family:inherit;color:#231942;cursor:pointer}
+.on{background:#4E387E;color:#FFFFFF}
+.pill{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:#F2EBF7;color:#5D5277;display:inline-flex;align-items:center;gap:4px}
+.card{background:#FFFFFF;border:1px solid #E4D9EE;border-radius:14px}
+.lbl{display:block;font-size:13px;font-weight:600;margin:0 0 8px}
+.in{width:100%;height:52px;border:0;border-radius:10px;background:#F2EBF7;padding:0 14px;font-family:inherit;font-size:16px;color:#231942}
+.h2{font-size:17px;font-weight:700;margin:0}
+
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#FFFBEA">
+  <a href="Detail.dc.html" aria-label="Close" style="position:absolute;inset:0;background:rgba(35,25,66,.42)"></a>
+  <div role="dialog" aria-label="Report quest" style="position:absolute;left:0;right:0;bottom:0;background:#FFFFFF;border-radius:24px 24px 0 0;padding:8px 20px 36px;display:flex;flex-direction:column;gap:14px">
+    <div style="align-self:center;width:36px;height:4px;border-radius:2px;background:#E4D9EE"></div>
+    <sc-if value="{{form}}" hint-placeholder-val="{{true}}">
+      <div><h2 class="f" style="margin:0;font-size:22px">Report this quest</h2><div style="font-size:14px;color:#5D5277;margin-top:4px">Trail mile, then a treat · reports are anonymous</div></div>
+      <div role="radiogroup" aria-label="Reason" style="display:flex;flex-direction:column">
+        <sc-for list="{{reasons}}" as="r" hint-placeholder-count="5">
+          <button type="button" role="radio" aria-checked="{{r.aria}}" onClick="{{r.pick}}" style="min-height:52px;display:flex;align-items:center;gap:12px;border:0;border-bottom:1px solid #E4D9EE;background:none;font-family:inherit;font-size:15px;color:#231942;text-align:left;cursor:pointer;padding:0">
+            <span style="width:22px;height:22px;border-radius:50%;border:2px solid #4E387E;display:flex;align-items:center;justify-content:center;flex:none"><span style="width:10px;height:10px;border-radius:50%;background:{{r.dot}}"></span></span>{{r.label}}
+          </button>
+        </sc-for>
+      </div>
+      <button type="button" onClick="{{send}}" class="btn" style="background:#B3261E;margin-top:6px">Report</button>
+    </sc-if>
+    <sc-if value="{{sent}}" hint-placeholder-val="{{false}}">
+      <div style="padding:16px 0;display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center">
+        <div class="f" style="font-size:22px">Thanks for telling us</div>
+        <div style="font-size:15px;line-height:22px;color:#5D5277">We've hidden this quest for you and our team will take a look.</div>
+        <a href="Feed.dc.html" class="btn" style="align-self:stretch;margin-top:8px">Back to feed</a>
+      </div>
+    </sc-if>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { pick: 'Place closed or wrong info', sent: false }; }
+  renderVals() {
+    const p = this.state.pick;
+    return {
+      form: !this.state.sent, sent: this.state.sent, send: () => this.setState({ sent: true }),
+      reasons: ['Unsafe or illegal', 'Place closed or wrong info', 'Spam', 'Offensive', 'Something else'].map((label) => ({ label, aria: label === p ? 'true' : 'false', dot: label === p ? '#4E387E' : 'transparent', pick: () => this.setState({ pick: label }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

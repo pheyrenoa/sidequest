@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Photo carousel</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="position:relative;width:100%;font-family:Inter,system-ui,sans-serif">
+  <div onScroll="{{onScroll}}" ref="{{track}}" aria-label="Photos" style="display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:14px;aspect-ratio:1 / 1">
+    <sc-for list="{{slides}}" as="s" hint-placeholder-count="3">
+      <div role="img" aria-label="{{s.label}}" style="flex:0 0 100%;aspect-ratio:1 / 1;scroll-snap-align:start;background:{{s.bg}}"></div>
+    </sc-for>
+  </div>
+  <span style="position:absolute;right:10px;top:10px;background:rgba(35,25,66,.72);color:#FFFFFF;font-size:12px;font-weight:700;border-radius:999px;padding:4px 9px">{{counter}}</span>
+  <div style="display:flex;justify-content:center;gap:6px;margin-top:10px">
+    <sc-for list="{{dots}}" as="d" hint-placeholder-count="3"><span style="width:7px;height:7px;border-radius:50%;background:{{d.c}}"></span></sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"photos":{"editor":null,"tsType":"string[]"},"$preview":{"width":358,"height":378}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { i: 0 }; this.track = { current: null }; }
+  renderVals() {
+    const SCENES = {
+      trail: 'radial-gradient(circle at 72% 26%, #FFF1B8 0 9%, transparent 10%), linear-gradient(172deg, #CFE3F5 0 44%, transparent 44%), linear-gradient(104deg, transparent 46%, #E9D7A8 46% 54%, transparent 54%), linear-gradient(#93C47D, #5E9A55)',
+      murals: 'linear-gradient(0deg, rgba(0,0,0,.14) 0 18%, transparent 18%), linear-gradient(90deg, #E85D75 0 22%, #F6C94C 22% 41%, #4FA3D9 41% 63%, #7B5CC4 63% 82%, #3FB58E 82%)',
+      studio: 'radial-gradient(circle at 28% 34%, #F6CF97 0 14%, transparent 15%), linear-gradient(90deg, transparent 62%, rgba(255,255,255,.2) 62% 64%, transparent 64%), linear-gradient(135deg, #9B7462, #3F2E3B)',
+      hwachae: 'radial-gradient(circle at 34% 46%, #FF5E72 0 11%, transparent 12%), radial-gradient(circle at 62% 58%, #FF8E9C 0 10%, transparent 11%), radial-gradient(circle at 48% 30%, #FFFFFF 0 7%, transparent 8%), radial-gradient(circle at 66% 32%, #9ED36A 0 6%, transparent 7%), linear-gradient(#FDE7EA, #F5B6C0)',
+      sunset: 'radial-gradient(circle at 50% 66%, #FFD66E 0 13%, transparent 14%), linear-gradient(transparent 70%, #3C2A66 70%), linear-gradient(#F7B26F, #C0618C 62%, #6A4A9E)',
+      plaque: 'linear-gradient(transparent 32%, #C9A15A 32% 60%, transparent 60%), linear-gradient(90deg, transparent 18%, #8A4E33 18% 20%, transparent 20% 80%, #8A4E33 80% 82%, transparent 82%), linear-gradient(#A0613F, #6B3A27)',
+      tacos: 'radial-gradient(ellipse at 50% 62%, #F2C14E 0 22%, transparent 23%), radial-gradient(ellipse at 50% 52%, #6FBF5A 0 16%, transparent 17%), linear-gradient(#F4E3C8, #E2C79E)',
+      pottery: 'radial-gradient(ellipse at 50% 58%, #C98A63 0 20%, transparent 21%), radial-gradient(ellipse at 50% 42%, #8F5A3E 0 12%, transparent 13%), linear-gradient(#D9D2C7, #B8AFA2)',
+      film: 'linear-gradient(90deg, #231942 0 12%, transparent 12% 88%, #231942 88%), linear-gradient(135deg, #7B5CC4, #E85D75)',
+      books: 'linear-gradient(90deg, #7B5CC4 0 14%, #E85D75 14% 26%, #F6C94C 26% 38%, #3FB58E 38% 52%, #4FA3D9 52% 66%, #C98A63 66% 80%, #4E387E 80%)',
+      bleachers: 'radial-gradient(circle at 70% 30%, #FFE7A1 0 10%, transparent 11%), repeating-linear-gradient(170deg, #4E387E 0 8px, #6E58A0 8px 16px), linear-gradient(#F6A86B, #B35C8C)',
+      gardens: 'radial-gradient(circle at 30% 70%, #E85D9A 0 7%, transparent 8%), radial-gradient(circle at 60% 74%, #F6C94C 0 6%, transparent 7%), linear-gradient(transparent 55%, #6FA85C 55%), linear-gradient(#F7C08A, #E9A0B3)',
+      popsicle: 'radial-gradient(ellipse at 50% 38%, #FF8E9C 0 18%, transparent 19%), linear-gradient(90deg, transparent 47%, #D9B98A 47% 53%, transparent 53%), linear-gradient(#CDEBF5, #9FD3E6)',
+      bike: 'radial-gradient(circle at 30% 64%, transparent 0 10%, #231942 10% 12%, transparent 12%), radial-gradient(circle at 70% 64%, transparent 0 10%, #231942 10% 12%, transparent 12%), linear-gradient(transparent 76%, #7FB36A 76%), linear-gradient(#D8ECF7, #BFE0C8)'
+    };
+
+    const ph = this.props.photos || ['trail', 'popsicle', 'bike', 'sunset'];
+    const i = this.state.i;
+    return {
+      track: this.track,
+      onScroll: (e) => { const el = e.currentTarget; const n = Math.round(el.scrollLeft / Math.max(1, el.clientWidth)); if (n !== this.state.i) this.setState({ i: n }); },
+      slides: ph.map((k, n) => ({ bg: SCENES[k] || '#5B4592', label: 'Photo ' + (n + 1) + ' of ' + ph.length })),
+      counter: (i + 1) + '/' + ph.length,
+      dots: ph.map((k, n) => ({ c: n === i ? '#4E387E' : '#D9CFE6' }))
+    };
+  }
+}
+</script>
+</body>
+</html>
