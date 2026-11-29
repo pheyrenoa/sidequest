@@ -1,0 +1,15 @@
+# AI-assisted: Claude Code; reviewed/modified by Phey.
+# Hand-curated "local favorite" places (D1 manual source; blueprint target ~100).
+# The first block is the places used by the design mockup; supabase/seed.sql inserts the same rows
+# (tests/test_seed_consistency.py keeps them in sync). Coordinates were cross-checked against the
+# scraped OSM / City of Durham records noted in the description. Add new favorites below.
+slug,name,category,lat,lng,address,description
+american-tobacco-trail,American Tobacco Trail,outdoors_trails,35.99150,-78.90350,Blackwell St & Morehead Ave,"Downtown trailhead of the 22-mile rail-trail by the American Tobacco campus; paved, shady, flat"
+downtown-murals,Downtown murals,art_murals,35.99660,-78.90160,CCB Plaza area,"Cluster of large murals around CCB Plaza and the Old Durham mural on Rigsbee Ave"
+golden-belt-arts,Golden Belt Arts,art_murals,35.99116,-78.88968,807 E Main St,"Converted textile mill (Golden Belt Manufacturing) with working artist studios and galleries"
+brightleaf-square,Brightleaf Square,history,35.99998,-78.91019,905 W Main St,"Restored Watts & Yuille tobacco warehouses with shops, restaurants and historic plaques"
+lakewood-ave-trucks,Lakewood Ave trucks,food_drink,35.98750,-78.92550,Lakewood Ave,"Food trucks that park along Lakewood Ave near Lakewood Social"
+clay-studio-geer-st,Clay studio on Geer St,art_murals,36.00330,-78.90050,Geer St,"Drop-in pottery wheel sessions near Central Park; book ahead"
+duke-gardens,Duke Gardens,outdoors_trails,36.00256,-78.93326,420 Anderson St,"Sarah P. Duke Gardens: 55 acres of terraces, ponds and an Asiatic arboretum; free entry"
+ninth-street-shops,Ninth Street shops,thrift_shopping,36.00950,-78.92220,Ninth St,"Walkable strip of thrift, record and book shops (The Regulator) near East Campus"
+west-point-on-the-eno,West Point on the Eno,outdoors_trails,36.07122,-78.92084,5101 N Roxboro St,"City park on the Eno River with a restored mill, trails and river rocks"
