@@ -7,3 +7,80 @@
 - Never commit secrets. Use `.env` (gitignored); keep `.env.example` updated. The Supabase service-role key is server-only.
 - All accounts are public; no districts; quests are either at a place or "Anywhere".
 - Add an AI-attribution comment to every generated file/function (course rule) and log notable AI help in `ATTRIBUTION.md`.
+
+---
+
+# Project status (updated 2026-11-29). Read this before continuing.
+
+When told to "continue building", start at **Next up** below. Keep this section up to date as you finish work.
+
+## Owner decisions that override the blueprint
+The blueprint has been updated for all of these; they're listed here so you never revert them.
+- **Public accounts, instant follow.** No follow requests. Notifications say "{name} started following you". Migration `20261129001100_public_accounts.sql`.
+- **Email + password sign-in, no confirmation email** (not the mockup's emailed code). S02 has 2 steps: email/password with a Sign in | Create account toggle, then username. Minimum password length 8. No "Forgot password" yet.
+- **Mockup content is placeholder only.** Never seed or hard-code the mockup's people, quests, counts or notifications (Maya, Dee…). Show each user's real data. Fixed UI copy is still copied exactly.
+- **Quality score.** `quests.quality_score` is the judge's 1–5 score. `quality_blend = (3·judge + n·avg_rating)/(3+n)` is a generated column, so people's ratings outweigh the judge from the 4th rating on. The feed ranks with `UCB + β·q̃`, where `q̃ = (blend−3)/2`. Details in blueprint §12.2.
+- **Small catalog is fine.** 199 drafts → 57 published (the owner rejected 141). Don't push for the original 600/800 targets.
+- **E4 simulator model: `claude-haiku-5-5`** (owner asked for the cheapest).
+- **No PR requirement.** Work happens on branch `phase1-data-foundation` (unmerged, about 16 commits, not pushed). Ask the owner before merging or pushing.
+
+## Environment facts
+- **ML:** `ml/.venv` (Python 3.13). Set up with `pip install -e "ml[dev,labeling,train]"`. Tests: `cd ml && .venv/bin/pytest -q` (36 pass). Scripts read `ANTHROPIC_API_KEY` from the root `.env`.
+- **Local Supabase:**
+  - Start/reset: `supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,postgres-meta`, then `supabase db reset`. Docker Desktop must be running.
+  - If start fails pulling `postgrest:v17.1`, run `rm supabase/.temp/rest-version` (see `SETUP.md`).
+  - Stop the stack when done.
+- **Hosted Supabase:**
+  - Project ref `egzjyfzfhmlnhrrbuzem`. The migration history has been repaired.
+  - Migrations 000100–001000 are applied. `001100` and the seed are waiting for the owner to run `supabase db push --include-seed`.
+  - Never apply schema changes through the dashboard or the MCP connector. Add a migration file and `db push` it.
+- **App:**
+  - Run with `cd apps/mobile && npx expo start`. Never run it from the repo root: that loads the root `.env` with secrets.
+  - Follow `apps/mobile/AGENTS.md`: check the SDK 58 docs, don't trust memory. Typecheck with `npx tsc --noEmit`.
+- **SDK 58 gotchas already solved:**
+  - Routes live in `src/app/`.
+  - The custom tab bar uses the new `emitter` + `navigateToTab` API.
+  - NativeWind v4 needs `darkMode: "class"`; the default crashes on web.
+  - `babel-preset-expo` must be a dev dependency.
+  - React Native can't draw a dashed border on one side; use SVG.
+- **Visual checks:** bundle with `npx expo export -p ios|web`. Screenshot `npx expo start --web` at 390 px with headless Chrome via `puppeteer-core` and `setViewport({width:390, isMobile:true})`. Desktop Chrome's `--window-size` can't go below about 500 px.
+
+## Done
+- **Phase 1, data:**
+  - Supabase schema, RLS, triggers, storage. Plus migrations 000800 (`places.expires_at`), 000900 (photo-limit trigger fix), 001000 (quality score) and 001100 (public accounts).
+  - Place scrapers (OSM, City of Durham, Duke calendar), dedup with brand/chain filtering: 1,010 places.
+  - Claude drafter (`draft_quests.py` v2: skips weak places, `judge` scores drafts with Sonnet 5.5), Streamlit labeling tool (best-judged first, score hidden), labels in `data/labels/phey/catalog.jsonl`.
+  - Idempotent seed `supabase/seed/10_catalog.sql`: places plus 57 quests. No fake users.
+  - Yelp loader and splits: 354k interactions, 30.6k users, 8.9k items.
+  - `docs/DATASET.md`, `SETUP.md`.
+- **Phase 2, recommender** (`ml/src/sidequest_ml/recsys/`), results in `docs/results/`:
+  - **E1** (Recall@20, warm/cold): two-tower 0.152/0.148; popularity 0.033/0.038; content-only 0.008; random 0.002.
+  - **E2:** softmax 0.154 vs BPR 0.114. Without item text it collapses to 0.010, because Yelp items without text have only category and price. State that caveat in the writeup.
+  - **E3:** best settings dim 32, τ 0.1, dropout 0.1, AdamW. Training-curve figure saved.
+  - **LinUCB re-ranker** (`bandit.py`: 17-d context, quality prior, MMR, caps).
+  - **Replay** (`e1_replay*.json`): with the blueprint's reward rule (ignored = 0 only after ≥3 impressions), per-user LinUCB ties two-tower at hit rate 0.079. Diversity costs about 0.3 points. A shared bandit is worse.
+- **E4 simulation** (`ml/src/sidequest_ml/simulation/`):
+  - 200 personas: Yelp k-means clusters plus 10 hand-written. The owner should review the hand-written ones.
+  - Haiku judges each persona × published quest once (cached in `data/processed/sim/judgments.jsonl`). Then 20 offline sessions per policy.
+  - Batch `msgbatch_01QUe3aPeNdWd5PP6XJJFrUL` was submitted. If `docs/results/e4_simulation.json` doesn't exist yet, run `simulate judge collect` then `simulate run`, then commit the results and figure.
+- **Phase 5, app foundation** (`apps/mobile`):
+  - Expo SDK 58, Expo Router, NativeWind v4, tokens (`src/theme/tokens.js`), fonts.
+  - `QuestTicket`, `TabBar`, `PhotoCarousel`, `Sheet` match the mockup (verified at 390 px).
+  - `/dev/components` gallery; placeholder Feed/Explore/Passport tabs.
+  - Open for the owner: the ticket's "ADMIT ONE · No.xxxx" wraps to 2 lines (it does with the mockup's own sizes too). Not tested on a real phone yet.
+
+## Next up, in order
+1. **Finish E4.** Confirm the results exist, summarize them for the owner, and commit. Then the simulator validity check (blueprint D3): a small queue where the owner rates 50 persona × quest pairs, and report the agreement rate.
+2. **Phase 3, generator + safety** (blueprint §12.3–12.5):
+   - **Safety set:** the owner hand-writes about 300 unsafe/caution examples in `data/labels/safety_handwritten.jsonl` (offer a template and validator). Then run `safety_set generate`, label them in the tool's Safety queue, and `safety_set build`. All 199 catalog labels are "safe", so caution/unsafe examples must come from this set.
+   - **Safety pipeline:** rules layer, then fine-tune the safety classifier (deberta-v3-small), then the LLM judge for caution. Then E7.
+   - **E5:** embedder selection (MiniLM vs bge-small vs e5-small) plus hybrid retrieval (BM25 + dense + RRF + cross-encoder rerank).
+   - **Generator:** LoRA SFT (Qwen2.5-1.5B or newer, needs GPU: Colab/DCC/Modal), with grounding, novelty and safety checks, compared against prompting and the Claude API (E6). Ask before spending GPU or API money.
+3. **Phase 4, FastAPI** (`services/api`): endpoints from §10.4 (feed using two-tower + LinUCB + quality, explain, events, safety check, publish with the quality judge, onboarding), JWT via JWKS, Redis cache/limits, Sentry. The key goes in Render env vars.
+4. **Phase 6, screens** in §3 order from the mockup files, wired to Supabase (`apps/mobile/.env` with only `EXPO_PUBLIC_*` keys) and the FastAPI service. Auth is email + password. Accounts are public.
+5. **Phase 7** (polish, offline, web export to Vercel, admin page), then **Phase 8** (E8–E9, `ITERATIONS.md`, README/SETUP/ATTRIBUTION, videos, self-assessment).
+
+## Working style the owner wants
+- Keep token use low without lowering quality. Act when you have enough information, give brief summaries, and use plain language (the owner is learning).
+- Always state the cost and get approval before spending API or GPU money (Batches API for bulk). The owner chose Haiku for simulation; otherwise follow the claude-api skill's model guidance.
+- Commit finished work on the branch with clear messages. Never commit secrets or `data/raw`/`data/processed`.
