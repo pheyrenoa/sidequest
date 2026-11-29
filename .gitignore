@@ -22,3 +22,5 @@ checkpoints/
 # supabase local
 supabase/.branches/
 supabase/.temp/
+*.egg-info/
+.pytest_cache/
