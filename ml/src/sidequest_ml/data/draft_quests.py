@@ -119,7 +119,6 @@ _SKIP_CATEGORY_HINTS = {"parking", "office", "bank", "fuel", "atm", "pharmacy", 
 
 def _place_facts(p: Place) -> dict:
     facts = {"name": p.name, "category_hint": p.category, "address": p.address, "description": p.description,
-             "notes": getattr(p, "notes", None),  # hand-written insider notes for manual places, if present
              "source_tags": {k: v for k, v in p.tags.items() if k != "merged_refs"},
              "ends_at": p.expires_at}
     return {k: v for k, v in facts.items() if v}
