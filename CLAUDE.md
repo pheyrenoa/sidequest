@@ -62,7 +62,15 @@ The blueprint has been updated for all of these; they're listed here so you neve
 - **E4 simulation** (`ml/src/sidequest_ml/simulation/`):
   - 200 personas: Yelp k-means clusters plus 10 hand-written. The owner should review the hand-written ones.
   - Haiku judges each persona × published quest once (cached in `data/processed/sim/judgments.jsonl`). Then 20 offline sessions per policy.
-  - Batch `msgbatch_01QUe3aPeNdWd5PP6XJJFrUL` was submitted. If `docs/results/e4_simulation.json` doesn't exist yet, run `simulate judge collect` then `simulate run`, then commit the results and figure.
+  - **Results** (`docs/results/e4_simulation.json` + figure), average reward per persona over 20 sessions:
+    - popularity 41.5
+    - LinUCB (α 0.1) 41.1 without the quality prior, 40.8 with it
+    - higher α is worse
+    - two-tower alone 37.5
+  - **What it means:**
+    - LinUCB adds about 9% over two-tower, so the bandit is justified.
+    - The Yelp-trained two-tower transfers weakly to Durham quests, and the crowd signal (popularity) is strong on a 57-quest catalog.
+    - The catalog nearly saturates: 200 impressions vs 57 quests.
 - **Phase 5, app foundation** (`apps/mobile`):
   - Expo SDK 58, Expo Router, NativeWind v4, tokens (`src/theme/tokens.js`), fonts.
   - `QuestTicket`, `TabBar`, `PhotoCarousel`, `Sheet` match the mockup (verified at 390 px).
@@ -70,7 +78,11 @@ The blueprint has been updated for all of these; they're listed here so you neve
   - Open for the owner: the ticket's "ADMIT ONE · No.xxxx" wraps to 2 lines (it does with the mockup's own sizes too). Not tested on a real phone yet.
 
 ## Next up, in order
-1. **Finish E4.** Confirm the results exist, summarize them for the owner, and commit. Then the simulator validity check (blueprint D3): a small queue where the owner rates 50 persona × quest pairs, and report the agreement rate.
+1. **E4 follow-up, an eval-driven iteration for `docs/ITERATIONS.md`.**
+   - Add a popularity/crowd feature (global accept rate) to the LinUCB context.
+   - Optionally fine-tune the two-tower's last layers on simulated persona interactions (blueprint §12.2 "Durham transfer").
+   - Re-run `simulate run` (free: the judgments are cached) and compare with the baseline above.
+   - Then the simulator validity check (blueprint D3): a small queue where the owner rates 50 persona × quest pairs, and report the agreement rate.
 2. **Phase 3, generator + safety** (blueprint §12.3–12.5):
    - **Safety set:** the owner hand-writes about 300 unsafe/caution examples in `data/labels/safety_handwritten.jsonl` (offer a template and validator). Then run `safety_set generate`, label them in the tool's Safety queue, and `safety_set build`. All 199 catalog labels are "safe", so caution/unsafe examples must come from this set.
    - **Safety pipeline:** rules layer, then fine-tune the safety classifier (deberta-v3-small), then the LLM judge for caution. Then E7.
