@@ -92,7 +92,7 @@ Photography and Campus life have few or no places; they are covered by Anywhere 
   Drafts are validated against the same limits as the `quests` table. Rejected outputs go to `quest_drafts_rejects.jsonl`.
 - **Labeling:** every draft is reviewed in the Streamlit tool (guidelines: `ml/labeling/GUIDELINES.md`) for category,
   price, time, effort, setting, group, **safety (safe/caution/unsafe)**, and a publish/reject decision. Only
-  `publish` + `safe` quests are exported. Targets: **≥ 600 hand-labeled, ≥ 800 published**.
+  `publish` + `safe` quests are exported. The drafter skips places it can't write a quest worth going out for, so the v2 run produced **199 drafts (56 at places, 143 Anywhere)**; the owner chose to keep this smaller, higher-quality catalog instead of the original 600/800 targets.
 - **Agreement:** 100 fixed items are double-labeled. Cohen's κ per field: **TBD**.
 
 | | Count |
