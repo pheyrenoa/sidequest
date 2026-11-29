@@ -16,6 +16,7 @@ from datetime import datetime, timezone
 
 from ..config import LABELS_DIR, PROCESSED_DIR, SEED_DIR
 from ..labeling import latest_labels
+from .draft_quests import JUDGE_MODEL
 from .places import read_jsonl
 
 OUT = SEED_DIR / "10_catalog.sql"
@@ -58,12 +59,17 @@ def quest_insert(label: dict, draft: dict) -> str:
     tags = sorted(set(q.get("tags", [])) | {q["category"]})
     # Skip quietly if its place didn't make it into the catalog (e.g. an expired event).
     guard = "" if draft["anywhere"] else f" where exists (select 1 from public.places where source_ref = {lit(draft['place_ref'])})"
+    # Judge score (1–5) from `draft_quests judge` = the quest's starting quality before anyone rates it.
+    # It scored the draft text; small edits during labeling don't change it. Unjudged → null (DB uses 3.5).
+    judge = draft.get("judge") or {}
+    score = judge.get("score") if isinstance(judge.get("score"), int) else None
     return ("insert into public.quests (title, hook, steps, needs, anywhere, place_id, est_minutes, price_tier, setting, "
-            "group_size, tags, source, status, safety_label, xp) select "
+            "group_size, tags, source, status, safety_label, xp, quality_score, quality_model) select "
             f"{lit(q['title'])}, {lit(q['hook'])}, {lit(json.dumps(q['steps'], ensure_ascii=False))}::jsonb, "
             f"{text_array(q.get('needs', []))}, {lit(draft['anywhere'])}, {place}, {q['est_minutes']}, "
             f"{lit(q['price_tier'])}, {lit(q['setting'])}, {lit(q['group_size'])}, {text_array(tags)}, "
-            f"'catalog', 'published', 'safe', {xp_for(q['est_minutes'], q['effort'])}{guard};")
+            f"'catalog', 'published', 'safe', {xp_for(q['est_minutes'], q['effort'])}, "
+            f"{lit(score)}, {lit(JUDGE_MODEL if score is not None else None)}{guard};")
 
 
 def build_sql(places: list[dict], labels: dict[str, dict], drafts: dict[str, dict], now: datetime) -> tuple[str, dict]:

@@ -73,6 +73,8 @@ def json_schema() -> dict:
     }
     return {
         "type": "object",
+        # No minItems on purpose: {"quests": []} is how the drafter skips a place that can't
+        # support a good quest (see draft_quests.SYSTEM). Don't add a minimum here.
         "properties": {"quests": {"type": "array", "items": quest}},
         "required": ["quests"],
         "additionalProperties": False,

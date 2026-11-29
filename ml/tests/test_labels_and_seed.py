@@ -40,7 +40,8 @@ def test_parse_message_validates_and_strips_needs_for_place_quests():
 
 
 def test_build_requests_caps_categories_and_keeps_manual_first():
-    places = [Place(f"Cafe {i}", "food_drink", 36.0, -78.9, "osm", f"osm:{i}") for i in range(50)]
+    places = [Place(f"Cafe {i}", "food_drink", 36.0, -78.9, "osm", f"osm:{i}", description="Espresso bar")
+              for i in range(50)]
     places.append(Place("Fave", "food_drink", 36.0, -78.9, "manual", "manual:fave"))
     reqs = build_requests(places, per_category_cap=10, anywhere_per_category=1, limit=None)
     place_reqs = [r for r in reqs if not r[2]["anywhere"]]
@@ -72,7 +73,7 @@ def test_export_sql_escapes_skips_expired_and_unsafe():
                "source_ref": "osm:1", "address": None, "description": None, "expires_at": None},
               {"name": "Old concert", "category": "music_nightlife", "lat": 36.0, "lng": -78.9, "source": "duke_events",
                "source_ref": "duke:1", "expires_at": "2026-11-01T00:00:00+00:00"}]
-    drafts = {"d1": {"draft_id": "d1", "place_ref": "osm:1", "anywhere": False},
+    drafts = {"d1": {"draft_id": "d1", "place_ref": "osm:1", "anywhere": False, "judge": {"score": 4}},
               "d2": {"draft_id": "d2", "place_ref": None, "anywhere": True},
               "d3": {"draft_id": "d3", "place_ref": None, "anywhere": True}}
     q = {k: v for k, v in GOOD.items()}
@@ -83,8 +84,26 @@ def test_export_sql_escapes_skips_expired_and_unsafe():
     assert stats == {"places": 1, "quests": 1}
     assert "'Bull McCabe''s'" in sql and "Old concert" not in sql
     assert "on conflict (source_ref) do nothing" in sql
+    assert ", 4, 'claude-sonnet-5-5' where exists" in sql  # judge score carried into quality_score
     assert lit(None) == "null" and lit(True) == "true"
 
 
 def test_xp_matches_mockup_examples():
     assert [xp_for(60, "low"), xp_for(90, "medium"), xp_for(150, "medium"), xp_for(15, "low")] == [30, 45, 50, 10]
+
+
+def test_quests_wrapper_allows_empty_list():
+    from sidequest_ml.data.quest_schema import json_schema
+    wrapper = json_schema()["properties"]["quests"]
+    assert "minItems" not in wrapper and wrapper["type"] == "array"
+    drafts, rejects = parse_message("p-9", {"source_ref": "osm:9", "anywhere": False}, _msg({"quests": []}))
+    assert drafts == [] and rejects == [{"custom_id": "p-9", "error": "skipped_by_model"}]
+
+
+def test_worth_drafting_prefilter():
+    from sidequest_ml.data.draft_quests import worth_drafting
+    assert worth_drafting(Place("Fave", "food_drink", 36.0, -78.9, "manual", "manual:x"))       # manual always
+    assert not worth_drafting(Place("Bare", "food_drink", 36.0, -78.9, "osm", "osm:1"))         # nothing known
+    assert worth_drafting(Place("Desc", "food_drink", 36.0, -78.9, "osm", "osm:2", description="Wood-fired bagels"))
+    assert not worth_drafting(Place("Chain", "food_drink", 36.0, -78.9, "osm", "osm:3", description="x",
+                                    tags={"brand": "Starbucks"}))

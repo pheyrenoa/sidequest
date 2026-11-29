@@ -532,7 +532,7 @@ RLS on every table (§10.3). The service role key lives **only** in FastAPI/work
 | Rate limiting | Upstash sliding window: 60 req/min/user API; publish 10/day; safety check 30/min; events 120/min | `api/app/core/ratelimit.py` + 429 test |
 | Caching | Feed pages cached per user + filter hash for 5 min; invalidated on save/dismiss/prefs change | hit-rate panel in `docs/results/production.md` |
 | Monitoring | Sentry; `/metrics` histograms (`feed_latency`, `generation_job_duration`, `safety_block_total`, `fallback_total`) | screenshots |
-| Error handling | Typed error envelope; worker retries + fallback model + dead-letter; safety fails closed | tests + logs |
+| Error handling | Typed error envelope; worker retries + fallback model + dead-letter; safety fails closed; feed falls back to `quality_blend` order if ranking fails | tests + logs |
 | Logging | Structured JSON with `request_id`, hashed user id, model version | sample |
 | Latency | Feed p95 < 300 ms cached / < 800 ms uncached | `locust` report |
 
@@ -548,7 +548,7 @@ All `id`s are `uuid default gen_random_uuid()` unless noted. Timestamps are `tim
 | `profiles` | `id` (= `auth.users.id`), `username citext unique` (3–20, `[a-z0-9_.]`), `display_name`, `avatar_path`, `bio`, `is_admin bool`, `created_at` | **Every account is private** (no flag) |
 | `preferences` | `user_id` PK, `interests text[]`, `time_pref`, `price_pref` (free/budget/splurge), `mobility`, `group_pref`, `calibration jsonb`, `user_vector vector(64)`, `distance_origin geography(point)` | |
 | `places` | `name`, `category`, `geog geography(point)`, `address`, `source` (osm/durham_open_data/duke_events/user/manual), `source_ref unique`, `description`, `embedding vector(384)`, `tsv tsvector` | No district |
-| `quests` | `title` (5–60), `hook` (10–140), `steps jsonb` (1–5 strings), `anywhere bool`, `place_id` (null iff anywhere), `est_minutes` (15–240), `price_tier` (free/budget/splurge), `setting` (indoor/outdoor/either), `group_size` (solo/friends/any), `tags text[]`, `needs text[]` (Anywhere "What you need"), `source` (user/ai/catalog), `author_id`, `parent_quest_id` (spin-off of), `changed_steps int[]`, `cover_photo_id`, `status` (draft/in_review/published/hidden/removed), `safety_label`, `xp`, `avg_rating`, `log_count`, `spinoff_count`, `gen_reason`, `generation_job_id`, `embedding vector(384)`, `item_vector vector(64)`, `tsv`, `serial_no int` (ticket "No.0388", sequence) | Spin-off requires ≥ 1 changed step (trigger) |
+| `quests` | `title` (5–60), `hook` (10–140), `steps jsonb` (1–5 strings), `anywhere bool`, `place_id` (null iff anywhere), `est_minutes` (15–240), `price_tier` (free/budget/splurge), `setting` (indoor/outdoor/either), `group_size` (solo/friends/any), `tags text[]`, `needs text[]` (Anywhere "What you need"), `source` (user/ai/catalog), `author_id`, `parent_quest_id` (spin-off of), `changed_steps int[]`, `cover_photo_id`, `status` (draft/in_review/published/hidden/removed), `safety_label`, `xp`, `avg_rating`, `log_count`, `quality_score` (judge 1–5), `quality_model`, `quality_blend` (generated: judge blended with ratings, §12.2), `spinoff_count`, `gen_reason`, `generation_job_id`, `embedding vector(384)`, `item_vector vector(64)`, `tsv`, `serial_no int` (ticket "No.0388", sequence) | Spin-off requires ≥ 1 changed step (trigger) |
 | `quest_photos` | `quest_id`, `storage_path`, `position smallint` (0–5) | Max 6 (trigger) |
 | `user_quests` | PK (`user_id`,`quest_id`), `status` (saved/active/completed/dismissed), `started_at`, `completed_at`, `times_completed` | |
 | `logs` | `quest_id`, `user_id`, `rating smallint 1–5`, `body ≤ 1000`, `show_on_quest bool`, `created_at` | Sorted newest first |
@@ -587,7 +587,7 @@ Derived views: `profile_stats` (quests done, XP, spin-offs inspired = count of p
 | POST | `/v1/events` | Batched events; updates `bandit_state` |
 | POST | `/v1/onboarding` | Preferences + calibration → `user_vector` |
 | POST | `/v1/safety/check` | Live safety chip |
-| POST | `/v1/quests/publish` | Validate, safety, embed, item vector, insert (handles spin-offs) |
+| POST | `/v1/quests/publish` | Validate, safety, quality judge (`quality_score`), embed, item vector, insert (handles spin-offs) |
 | GET | `/v1/fresh` | "Fresh this week" for S28 |
 | POST | `/internal/generation/enqueue` | Cron + admin "Run now" |
 | GET | `/health`, `/metrics` | Ops |
@@ -672,10 +672,23 @@ sidequest/
 - *Serving:* item_vectors are precomputed and stored in `quests.item_vector`; user_vector is computed on the fly from preferences + history (< 5 ms); top-200 retrieval via pgvector inner product, filtered by the hard filters.
 
 **Contextual re-ranker: LinUCB** (`bandit/linucb.py`)
-- Context per (user, quest), d = 16: `[two-tower score, category one-hot collapsed to 8 groups, cost, effort, est_minutes norm, distance norm, hour-of-day sin/cos, is_weekend]`.
+- Context per (user, quest), d = 17: `[two-tower score, quality q̃ (below), category one-hot collapsed to 8 groups, cost, effort, est_minutes norm, distance norm, hour-of-day sin/cos, is_weekend]`.
 - Reward: complete = 1.0 (+0.1 × (rating − 3)); accept/save = 0.6; dismiss = 0; impression with no action after ≥ 3 sessions = 0. Per-user `A, b` update on each event; the exploration α is tuned in simulation.
-- Final ordering: UCB score over the top-200 candidates, then **diversity post-processing** (MMR, λ = 0.3; at most 2 consecutive quests from the same category or place; Anywhere quests interleaved at most 3 per 10).
+- Final ordering: `UCB(x) + β·q̃` over the top-200 candidates (β tuned in E4, default 0.3), then **diversity post-processing** (MMR, λ = 0.3; at most 2 consecutive quests from the same category or place; Anywhere quests interleaved at most 3 per 10).
 - Explanations (S12): the top positive contributions `θ_i · x_i` mapped to templates, plus interest overlap and the nearest completed quest by item_vector. This makes ranking reasons faithful, not decorative.
+
+**Quality prior (owner decision, 2026-11-29).** Better quests should surface earlier for everyone, and people's
+ratings should count more than the model's opinion.
+- `quests.quality_score`: a judge model's 1–5 score of how much someone would want to go do the quest (same rubric as
+  `draft_quests judge`: 5 = would text a friend, 1 = gimmick or ungrounded). Set for catalog quests at export, and by
+  `/v1/quests/publish` and the generation worker for user and AI quests. It is the starting point for a quest with no ratings.
+- `quests.quality_blend` (generated column): `(3 × quality_score + n × avg_rating) / (3 + n)`, with n = `log_count`
+  and a neutral 3.5 when unscored. The judge counts as 3 ratings, so people outweigh it from the 4th rating on
+  (judge share: 100% at n = 0, 50% at 3, 25% at 9, 10% at 27).
+- Ranking uses `q̃ = (quality_blend − 3) / 2 ∈ [−1, 1]` twice: as a LinUCB context feature (the bandit learns how much
+  each user cares) and as the fixed `β·q̃` term in the final score, so quality lifts quests even for brand-new users
+  with no bandit history. The fallback feed (ML service down, §9.7) orders published quests by `quality_blend`.
+- Explanations (S12) may cite it only when ratings drive it ("rated 4.8 by 22 people"), never the judge score.
 
 **Durham transfer:** the trained towers apply to Durham quests via the shared feature space. *Optional adaptation:* fine-tune the last layers on simulated persona interactions (logged as an experiment and in ITERATIONS.md).
 
@@ -700,7 +713,7 @@ sidequest/
 - **Embedding model selection** (`retrieval/embedder_eval.py`): compare `all-MiniLM-L6-v2`, `bge-small-en-v1.5`, and `e5-small-v2` on a **150-query retrieval eval set** (query = a target place; relevant = neighbor places and existing quests a labeler marked as appropriate context). Metrics: Recall@5, nDCG@5, MRR. The winner is used everywhere (quests, places, search, novelty).
 - **Generator model:** a small open instruct LM (default **Qwen2.5-1.5B-Instruct**; check at build time for a better ≤ 3B instruct model) with **LoRA SFT** on D4 (r = 16, α = 32, dropout 0.05, target q/k/v/o proj; 3 epochs; lr 2e-4 cosine). Output is constrained to the JSON schema (guided decoding with `outlines` or post-hoc validate + 1 repair retry). Sampling: temperature 0.8, top-p 0.9, **4 candidates per place**. Because there's no user waiting, jobs run as **batched inference** on Modal (one container processes the whole queue), which is cheaper and avoids cold-start pain.
 - **Checks, in order:** schema → **grounding** (every named place ∈ retrieved set) → **safety** (§12.3) → **novelty** (max cosine to any existing quest < 0.85, and < 0.80 to quests at the same place) → MMR among survivors → keep **≤ 2 per place**. Candidates that fail are logged with the failing check (feeds the S28 How it works run stats and error analysis).
-- **Publish:** `source=ai`, `status=published`, embedding + item_vector computed → immediately rankable. Per-run cap: 40 published quests. The feed caps AI quests at 4 per 10 (§5 S10).
+- **Publish:** `source=ai`, `status=published`, quality judge score, embedding + item_vector computed → immediately rankable. Per-run cap: 40 published quests. The feed caps AI quests at 4 per 10 (§5 S10).
 - **Feedback loop:** auto-retired AI quests (low ratings or high dismiss rate) and failed candidates become **negative examples**; top-rated AI and user quests become new positives in the next D4 round. Each retrain is logged in `ITERATIONS.md` with before/after E6 metrics.
 - **Comparison set** (also the design-decision evidence): (i) base model zero-shot, (ii) base + 3 prompt designs (zero-shot, few-shot, few-shot + CoT plan), (iii) LoRA-SFT, (iv) Claude API few-shot. Metrics: JSON validity, **grounding accuracy**, safety pass rate, **novelty pass rate** vs existing quests, human quality (1–5 on 60 samples, blind), diversity (distinct-2 + mean pairwise embedding distance), throughput (quests/min), cost per published quest.
 - **Fallback policy:** if Modal is unavailable, the job retries 3× with backoff, then runs the Claude API with the same retrieval, prompt, and schema. Logged as `fallback_total`.

@@ -48,6 +48,12 @@ if only_agreement:
     sample = agreement_sample([i[key] for i in items])
     pool = [i for i in items if i[key] in sample]
 todo = [i for i in pool if i[key] not in done]
+# Strongest drafts first, by the judge score from `draft_quests judge`: judged before unjudged, then
+# non-gimmick/grounded before flagged ones, then highest score. The score is used only for ordering and
+# is never shown, so it can't anchor your label.
+todo.sort(key=lambda i: ("judge" not in i,
+                         bool((i.get("judge") or {}).get("gimmick") or (i.get("judge") or {}).get("ungrounded")),
+                         -int((i.get("judge") or {}).get("score") or 0)))
 
 st.sidebar.metric("Labeled", f"{len(done)} / {len(pool)}")
 st.sidebar.progress(min(1.0, len(done) / max(1, len(pool))))
@@ -87,7 +93,7 @@ with left:
     else:
         st.write("(no place info)")
     with st.expander("Raw item"):
-        st.json(item)
+        st.json({k: v for k, v in item.items() if k != "judge"})  # judge score stays hidden
     st.markdown("**Guidelines:** `ml/labeling/GUIDELINES.md`")
 
 with right:
