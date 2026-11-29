@@ -52,7 +52,7 @@ def _description(tags: dict) -> str | None:
     return text[:500] or None
 
 
-KEEP_TAGS = ("amenity", "leisure", "tourism", "historic", "shop", "craft", "cuisine", "artwork_type",
+KEEP_TAGS = ("amenity", "brand", "leisure", "tourism", "historic", "shop", "craft", "cuisine", "artwork_type",
              "opening_hours", "website", "fee", "wheelchair", "outdoor_seating", "artist_name")
 
 
