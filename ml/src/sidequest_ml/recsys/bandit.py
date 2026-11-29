@@ -131,7 +131,7 @@ def time_features(X: np.ndarray, hour: float, weekend: bool) -> np.ndarray:
 
 def rerank(cands: list[Candidate], bandit: LinUCB, hour: float, weekend: bool, k: int = 10,
            beta: float = 0.3, mmr_lambda: float = 0.3, X: np.ndarray | None = None,
-           V: np.ndarray | None = None) -> list[tuple[Candidate, np.ndarray, float]]:
+           V: np.ndarray | None = None, caps: bool = True) -> list[tuple[Candidate, np.ndarray, float]]:
     """Returns the top-k (candidate, context, score) after LinUCB + β·q̃ and the diversity rules.
 
     MMR: repeatedly pick argmax (1−λ)·score_norm − λ·(max cosine to items already picked), skipping
@@ -157,7 +157,7 @@ def rerank(cands: list[Candidate], bandit: LinUCB, hour: float, weekend: bool, k
         for j in order:
             if not available[j]:
                 break
-            if _ok_to_place([cands[i] for i in chosen], cands[j]):
+            if not caps or _ok_to_place([cands[i] for i in chosen], cands[j]):
                 pick = int(j)
                 break
         if pick is None:  # caps can't be met with what's left: take the best remaining

@@ -49,7 +49,26 @@ def load_model(data) -> TwoTower:
     return model.eval()
 
 
-def run(n_users: int = 3000, alphas=(0.0, 0.1, 0.5, 1.0), betas=(0.0, 0.3), seed: int = 0) -> dict:
+# Policy = re-ranking knobs. "learn": update the bandit from feedback; "shared": one bandit for all users;
+# "div": MMR (λ = 0.3) + run caps on/off. α/β as in bandit.py.
+SWEEP = {f"linucb_a{a}_b{b}": dict(alpha=a, beta=b, div=True, learn=True, shared=False)
+         for a in (0.0, 0.1, 0.5, 1.0) for b in (0.0, 0.3)}
+ABLATION = {
+    "diversity_only": dict(alpha=0.0, beta=0.0, div=True, learn=False, shared=False),
+    "quality_only": dict(alpha=0.0, beta=0.3, div=False, learn=False, shared=False),
+    "per_user_no_div": dict(alpha=0.1, beta=0.3, div=False, learn=True, shared=False),
+    "shared": dict(alpha=0.1, beta=0.3, div=True, learn=True, shared=True),
+    "shared_no_div": dict(alpha=0.1, beta=0.3, div=False, learn=True, shared=True),
+    # Blueprint reward rule: an ignored impression only counts as 0 after ≥ 3 sessions. The replay has ~2 steps per
+    # user, so "pos" learns only from hits (shown-but-not-picked ≠ disliked on Yelp, where users weren't shown them).
+    "per_user_pos": dict(alpha=0.1, beta=0.3, div=True, learn="pos", shared=False),
+    "per_user_pos_no_div": dict(alpha=0.1, beta=0.3, div=False, learn="pos", shared=False),
+    "shared_pos": dict(alpha=0.1, beta=0.3, div=True, learn="pos", shared=True),
+    "shared_pos_no_div": dict(alpha=0.1, beta=0.3, div=False, learn="pos", shared=True),
+}
+
+
+def run(n_users: int = 3000, policies_cfg: dict = SWEEP, seed: int = 0) -> dict:
     data = to_device(load_yelp(), device())
     model = load_model(data)
     items = pd.read_parquet(YELP_DIR / "items.parquet")
@@ -65,7 +84,8 @@ def run(n_users: int = 3000, alphas=(0.0, 0.1, 0.5, 1.0), betas=(0.0, 0.3), seed
     score_fn = two_tower_scorer(model, data, split)
     item_vecs = model.all_item_vectors(data.n_items, data.item_feats, data.text_emb).cpu().numpy()
 
-    policies = {"two_tower": None} | {f"linucb_a{a}_b{b}": (a, b) for a in alphas for b in betas}
+    policies = {"two_tower": None} | policies_cfg
+    shared = {p: LinUCB(alpha=c["alpha"]) for p, c in policies_cfg.items() if c["shared"]}
     hits = {p: 0 for p in policies}
     steps = 0
     for start in range(0, len(rows), 512):
@@ -89,25 +109,26 @@ def run(n_users: int = 3000, alphas=(0.0, 0.1, 0.5, 1.0), betas=(0.0, 0.3), seed
             Vb = item_vecs[top_idx[r_local]]
             Vb = Vb / (np.linalg.norm(Vb, axis=1, keepdims=True) + 1e-9)
             ids = np.array([int(c.quest_id) for c in base])
-            bandits = {p: LinUCB(alpha=ab[0]) for p, ab in policies.items() if ab}
+            bandits = {p: shared[p] if c["shared"] else LinUCB(alpha=c["alpha"]) for p, c in policies_cfg.items()}
             pools = {p: np.ones(len(base), dtype=bool) for p in policies}
             for o in order:
                 target, ts = int(targets[o]), times[o]
                 hour = ts.hour + ts.minute / 60 if ts is not None else 12.0
-                weekend = bool(ts is not None and ts.dayofweek >= 5)
+                weekend = bool(ts is not None and ts.day_of_week >= 5)
                 steps += 1
                 for p, ab in policies.items():
                     live = np.flatnonzero(pools[p])
                     if ab is None:  # static two-tower top 10 (candidates are already in score order)
                         hits[p] += target in ids[live[:10]]
                     else:
-                        picked = rerank([base[j] for j in live], bandits[p], hour, weekend, k=10, beta=ab[1],
-                                        X=Xb[live], V=Vb[live])
+                        picked = rerank([base[j] for j in live], bandits[p], hour, weekend, k=10, beta=ab["beta"],
+                                        mmr_lambda=0.3 if ab["div"] else 0.0, caps=ab["div"], X=Xb[live], V=Vb[live])
                         hit = False
                         for c, x, _ in picked:
                             is_hit = int(c.quest_id) == target
                             hit |= is_hit
-                            bandits[p].update(x, 1.0 if is_hit else 0.0)
+                            if ab["learn"] is True or (ab["learn"] == "pos" and is_hit):
+                                bandits[p].update(x, 1.0 if is_hit else 0.0)
                         hits[p] += hit
                     pools[p] &= ids != target
     results = {p: {"hit_rate@10": hits[p] / max(steps, 1)} for p in policies}
@@ -117,11 +138,14 @@ def run(n_users: int = 3000, alphas=(0.0, 0.1, 0.5, 1.0), betas=(0.0, 0.3), seed
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--users", type=int, default=3000)
+    ap.add_argument("--ablation", action="store_true", help="isolate diversity / quality / learning / shared bandit")
     args = ap.parse_args()
-    out = run(args.users)
+    out = run(args.users, ABLATION if args.ablation else SWEEP)
     for p, m in sorted(out["results"].items(), key=lambda kv: -kv[1]["hit_rate@10"]):
         print(f"{p:22s} hit_rate@10={m['hit_rate@10']:.4f}")
-    _write("e1_replay.json", {"protocol": "offline replay, see sidequest_ml/recsys/replay.py", **out})
+    name = "e1_replay_ablation.json" if args.ablation else "e1_replay.json"
+    _write(name, {"protocol": "offline replay, see sidequest_ml/recsys/replay.py", "policies": {
+        k: v for k, v in (ABLATION if args.ablation else SWEEP).items()}, **out})
 
 
 if __name__ == "__main__":
