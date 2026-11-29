@@ -3,10 +3,12 @@
 
     cd ml && .venv/bin/streamlit run labeling/app.py
 
-Two queues:
+Three queues:
 - Catalog quests: review each Claude draft, edit it, label category/cost/time/effort/setting/
   group/safety and decide publish or reject.
 - Safety set: label adversarial examples (data/processed/safety_candidates.jsonl) safe/caution/unsafe.
+- Simulator check (D3): answer as a simulated persona would (accept/save/skip + rating) for 50 blind
+  pairs from `simulate validity sample`; `simulate validity report` then measures agreement.
 
 Labels are appended to data/labels/<labeler>/<queue>.jsonl (committed: they are the original
 dataset). The latest row per item wins, so re-labeling is just labeling again. The fixed
@@ -28,17 +30,18 @@ from sidequest_ml.taxonomy import CATEGORIES
 st.set_page_config(page_title="Sidequest labeling", layout="wide")
 
 QUEUES = {"Catalog quests": ("catalog", PROCESSED_DIR / "quest_drafts.jsonl", "draft_id"),
-          "Safety set": ("safety", PROCESSED_DIR / "safety_candidates.jsonl", "item_id")}
+          "Safety set": ("safety", PROCESSED_DIR / "safety_candidates.jsonl", "item_id"),
+          "Simulator check": ("sim_validity", PROCESSED_DIR / "sim" / "validity_pairs.jsonl", "pair_id")}
 
 labeler = st.sidebar.text_input("Labeler id", value=st.session_state.get("labeler", "phey")).strip().lower()
 st.session_state["labeler"] = labeler
 queue_name = st.sidebar.radio("Queue", list(QUEUES))
 queue, src, key = QUEUES[queue_name]
-only_agreement = st.sidebar.checkbox("Agreement sample only (second annotator)", value=False)
+only_agreement = queue != "sim_validity" and st.sidebar.checkbox("Agreement sample only (second annotator)", value=False)
 
 items = read_jsonl(src)
 if not items:
-    st.info(f"No items in {src}. Run the drafter / safety generator first.")
+    st.info(f"No items in {src}. Run the drafter / safety generator / `simulate validity sample` first.")
     st.stop()
 places = {p["source_ref"]: p for p in read_jsonl(PROCESSED_DIR / "places.jsonl")}
 out_path = LABELS_DIR / labeler / f"{queue}.jsonl"
@@ -76,6 +79,28 @@ def save(row: dict) -> None:
 def opt(options: list[str], value: str | None) -> int:
     return options.index(value) if value in options else 0
 
+
+if queue == "sim_validity":
+    # Blind: the simulator's answer is never shown. Answer as the person described, not as yourself.
+    left, right = st.columns([1, 1.2])
+    with left:
+        st.subheader("The person")
+        st.write(item["persona_text"])
+    with right:
+        c = item["card"]
+        st.subheader("The quest card they see")
+        st.markdown(f"### {c['title']}\n{c['hook']}\n\n⏱ {c['minutes']} min · {c['price']} · {c['who']}\n\n📍 {c['where']}")
+        with st.form("sim"):
+            action = st.radio("If this showed up in their feed this week, they would…", ["accept", "save", "skip"],
+                              index=None, horizontal=True,
+                              format_func={"accept": "Go do it", "save": "Save for later", "skip": "Skip"}.get)
+            rating = st.radio("Stars they'd give after doing it", [1, 2, 3, 4, 5], index=None, horizontal=True)
+            if st.form_submit_button("💾 Save", type="primary"):
+                if action is None or rating is None:
+                    st.error("Pick both an action and a rating.")
+                    st.stop()
+                save({"action": action, "rating": int(rating)})
+    st.stop()
 
 left, right = st.columns([1, 1.4])
 with left:

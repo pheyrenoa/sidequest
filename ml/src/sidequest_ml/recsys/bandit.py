@@ -1,9 +1,11 @@
 # AI-assisted: Claude Code; reviewed/modified by Phey.
 """Contextual re-ranker (APP_BLUEPRINT.md §12.2): per-user LinUCB + quality prior + diversity post-processing.
 
-Context x (d = 17) for a (user, quest) pair:
+Context x (d = 18) for a (user, quest) pair:
   [two-tower score, quality q̃, category group one-hot (8), cost, effort, est_minutes norm, distance norm,
-   hour sin, hour cos, is_weekend]
+   hour sin, hour cos, is_weekend, crowd]
+crowd = the quest's smoothed global accept rate, centered on the catalog average (see crowd_score); added in the
+E4 follow-up iteration (docs/ITERATIONS.md) because popularity beat two-tower on the Durham catalog.
 Score = θᵀx + α·sqrt(xᵀA⁻¹x) + β·q̃, with θ = A⁻¹b per user (Li et al., WWW 2010).
 q̃ = (quality_blend − 3) / 2 ∈ [−1, 1], where quality_blend is the judge score blended with ratings (§12.2).
 Reward: complete = 1.0 + 0.1·(rating − 3); accept/save = 0.6; dismiss = 0; impression ignored ≥ 3 sessions = 0.
@@ -18,7 +20,7 @@ import numpy as np
 
 from ..taxonomy import CATEGORIES
 
-D = 17
+D = 18
 # 12 categories → 8 groups (keeps the context small enough to learn per user from a few dozen events)
 CATEGORY_GROUP = {
     "food_drink": 0, "outdoors_trails": 1, "fitness": 1, "art_murals": 2, "photography": 2, "history": 3,
@@ -44,10 +46,19 @@ class Candidate:
     ai: bool = False
     place_id: str | None = None
     item_vec: np.ndarray | None = None  # for MMR similarity
+    crowd: float = 0.0                # crowd_score(...) ∈ [−1, 1]; 0 = average or no data
 
 
 def quality_tilde(blend: float | None) -> float:
     return 0.0 if blend is None else max(-1.0, min(1.0, (blend - 3.0) / 2.0))
+
+
+def crowd_score(accepts: float, impressions: float, global_rate: float, m: float = 20.0) -> float:
+    """Smoothed accept rate (m pseudo-impressions at the global rate), as relative lift over the global rate,
+    clipped to [−1, 1]. A quest with no impressions scores 0."""
+    g = max(global_rate, 1e-3)
+    rate = (accepts + m * g) / (impressions + m)
+    return max(-1.0, min(1.0, (rate - g) / g))
 
 
 def context(c: Candidate, hour: float, weekend: bool) -> np.ndarray:
@@ -62,6 +73,7 @@ def context(c: Candidate, hour: float, weekend: bool) -> np.ndarray:
     x[14] = math.sin(2 * math.pi * hour / 24)
     x[15] = math.cos(2 * math.pi * hour / 24)
     x[16] = 1.0 if weekend else 0.0
+    x[17] = c.crowd
     return x
 
 
@@ -73,9 +85,12 @@ def reward(event: str, rating: int | None = None) -> float:
 
 @dataclass
 class LinUCB:
-    """One user's bandit. A starts as λI so a new user's score is driven by the two-tower and quality terms."""
+    """One user's bandit. A starts as λI so a new user's score is driven by the two-tower and quality terms.
+    prior_crowd: starting weight on the crowd feature (θ₀ = e_tt + prior_crowd·e_crowd), so new users also
+    benefit from what everyone else accepted; it is learnable like the rest of θ."""
     alpha: float = 0.5
     lam: float = 1.0
+    prior_crowd: float = 0.0
     A: np.ndarray = field(default_factory=lambda: np.eye(D))
     b: np.ndarray = field(default_factory=lambda: np.zeros(D))
     n_updates: int = 0
@@ -85,7 +100,8 @@ class LinUCB:
             self.A = self.lam * np.eye(D)
         # Prior: before any feedback, rank by the two-tower score (θ = e₀). Stored in b so it's learnable.
         if self.n_updates == 0 and not self.b.any():
-            self.b = self.A @ np.eye(D)[0]
+            theta0 = np.eye(D)[0] + self.prior_crowd * np.eye(D)[17]
+            self.b = self.A @ theta0
 
     def scores(self, X: np.ndarray) -> np.ndarray:
         A_inv = np.linalg.inv(self.A)
@@ -104,8 +120,13 @@ class LinUCB:
 
     @classmethod
     def from_json(cls, row: dict, alpha: float = 0.5) -> "LinUCB":
-        return cls(alpha=alpha, A=np.array(row["a"], dtype=float), b=np.array(row["b"], dtype=float),
-                   n_updates=int(row["n_updates"]))
+        A, b = np.array(row["a"], dtype=float), np.array(row["b"], dtype=float)
+        if A.shape[0] < D:  # state saved with an older, smaller context: pad new features with the prior λ=1
+            k = D - A.shape[0]
+            A = np.pad(A, ((0, k), (0, k)))
+            A[-k:, -k:] = np.eye(k)
+            b = np.pad(b, (0, k))
+        return cls(alpha=alpha, A=A, b=b, n_updates=int(row["n_updates"]))
 
 
 def _ok_to_place(chosen: list[Candidate], c: Candidate, max_run: int = 2, max_anywhere: int = 3, max_ai: int = 4) -> bool:

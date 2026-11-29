@@ -9,9 +9,12 @@ Trade-off (documented in results): no within-session effects such as fatigue or 
     python -m sidequest_ml.simulation.simulate judge collect
     python -m sidequest_ml.simulation.simulate judge sync --limit 3   # smoke test (a few cents)
     python -m sidequest_ml.simulation.simulate run                 # offline sessions → docs/results/e4_simulation.json
+    python -m sidequest_ml.simulation.simulate validity sample     # 50 blind pairs for the labeling tool (D3 check)
+    python -m sidequest_ml.simulation.simulate validity report     # human vs simulator agreement
 
 Policies: popularity (global accept counts, judge-score tiebreak), two-tower (user vector updated after accepts),
-two-tower + LinUCB (per persona; α sweep; with/without the quality prior). Rewards follow §12.2: accept =
+two-tower + LinUCB (per persona; α sweep; with/without the quality prior; with/without the crowd feature, i.e. the
+quest's smoothed accept rate over the personas simulated before this one — the E4 follow-up iteration). Rewards follow §12.2: accept =
 1 + 0.1·(rating − 3), save = 0.6, an ignored quest counts as 0 only from its 3rd impression. All policies share the
 same random draws (common random numbers), so differences come from the policies, not luck."""
 from __future__ import annotations
@@ -29,9 +32,9 @@ from anthropic.types.message_create_params import MessageCreateParamsNonStreamin
 from anthropic.types.messages.batch_create_params import Request
 
 from ..config import LABELS_DIR, PROCESSED_DIR
-from ..labeling import latest_labels
+from ..labeling import cohen_kappa, latest_labels
 from ..data.places import haversine_m, read_jsonl, write_jsonl
-from ..recsys.bandit import Candidate, LinUCB, rerank, reward
+from ..recsys.bandit import Candidate, LinUCB, crowd_score, rerank, reward
 from ..recsys.data import CATS, UNKNOWN, load_yelp, to_device
 from ..recsys.embed import embed_texts
 from ..recsys.experiments import FIGURES, _write
@@ -43,6 +46,8 @@ from .personas import load_or_build
 SIM = PROCESSED_DIR / "sim"
 JUDGMENTS = SIM / "judgments.jsonl"
 BATCH_STATE = SIM / "judge_batch.json"
+VALIDITY_PAIRS = SIM / "validity_pairs.jsonl"
+VALIDITY_N = 50
 MODEL = "claude-haiku-5-5"  # owner choice: cheapest model for the simulator (pinned, per blueprint D3)
 PROMPT_VERSION = "sim-v2"  # v2: published catalog only
 CHUNK = 20
@@ -240,10 +245,14 @@ def run(alphas=(0.1, 0.5, 1.0)) -> None:
             return (model.user_vectors(static, text, iv) @ ivec.T).squeeze(0).cpu().numpy()
 
     vecs = ivec.cpu().numpy()
-    policies = {"popularity": None, "two_tower": None} | {f"linucb_a{a}_b0.3": (a, 0.3) for a in alphas} | {"linucb_a0.1_b0.0": (0.1, 0.0)}
+    # (alpha, beta, crowd feature on, crowd prior weight)
+    policies = ({"popularity": None, "two_tower": None} | {f"linucb_a{a}_b0.3": (a, 0.3, False, 0.0) for a in alphas}
+                | {"linucb_a0.1_b0.0": (0.1, 0.0, False, 0.0)}
+                | {f"linucb_crowd_a0.1_b0.3_p{w}": (0.1, 0.3, True, w) for w in (0.0, 0.5, 1.0, 2.0)})
     results, curves = {}, {}
     for name, ab in policies.items():
-        pop = np.zeros(n)
+        pop = np.zeros(n)   # accepts so far, across personas (the crowd signal)
+        imps = np.zeros(n)  # impressions so far, across personas
         cum = np.zeros(SESSIONS)
         totals = {"reward": 0.0, "oracle": 0.0, "accepts": 0, "shown": 0}
         cats_per_persona = []
@@ -252,7 +261,7 @@ def run(alphas=(0.1, 0.5, 1.0)) -> None:
                               + 0.6 * J[(p["id"], q["qid"])]["p_save"] for q in quests])
             pool = np.ones(n, dtype=bool)
             hist, impressions, accepted_cats = [], np.zeros(n, dtype=int), set()
-            bandit = LinUCB(alpha=ab[0]) if ab else None
+            bandit = LinUCB(alpha=ab[0], prior_crowd=ab[3]) if ab else None
             for s in range(SESSIONS):
                 live = np.flatnonzero(pool)
                 h = _uniform(p["id"], s, "hour")
@@ -267,11 +276,13 @@ def run(alphas=(0.1, 0.5, 1.0)) -> None:
                         shown = list(live[np.argsort(-tt[live])][:SHOWN])
                         ctx = None
                     else:
+                        g = pop.sum() / imps.sum() if imps.sum() >= 100 else 0.1
+                        crowd = [crowd_score(pop[i], imps[i], g) if ab[2] else 0.0 for i in range(n)]
                         cands = [Candidate(quest_id=str(i), tt_score=float(tt[i]), category=quests[i]["category"],
                                            price_tier=quests[i]["price_tier"], effort=quests[i]["effort"],
                                            est_minutes=quests[i]["est_minutes"], distance_mi=distance_mi(p["id"], quests[i]),
                                            quality_blend=quests[i]["quality"], anywhere=quests[i]["anywhere"],
-                                           item_vec=vecs[i]) for i in live]
+                                           item_vec=vecs[i], crowd=crowd[i]) for i in live]
                         picked = rerank(cands, bandit, hour, weekend, k=SHOWN, beta=ab[1])
                         shown = [int(c.quest_id) for c, _, _ in picked]
                         ctx = {int(c.quest_id): x for c, x, _ in picked}
@@ -282,6 +293,7 @@ def run(alphas=(0.1, 0.5, 1.0)) -> None:
                     u = _uniform(p["id"], s, quests[i]["qid"])
                     sess_r += exp_r[i]
                     impressions[i] += 1
+                    imps[i] += 1
                     if u < j["p_accept"]:
                         event, r = "complete", reward("complete", j["rating"])
                         pool[i] = False
@@ -316,6 +328,66 @@ def run(alphas=(0.1, 0.5, 1.0)) -> None:
                                                  "effects (fatigue, novelty). Simulator validity check vs human judgments: pending."})
 
 
+# ---------------------------------------------------------------- D3 validity check (human vs simulator)
+def sim_action(j: dict) -> str:
+    """The simulator's most likely action for a judgment."""
+    probs = {"accept": j["p_accept"], "save": j["p_save"], "skip": 1.0 - j["p_accept"] - j["p_save"]}
+    return max(probs, key=probs.get)
+
+
+def validity_sample(n: int = VALIDITY_N, seed: int = 7) -> None:
+    """Blind pairs for the labeling tool's "Simulator check" queue, stratified by the simulator's action so the
+    sample isn't almost all skips (≈ n/3 each where possible). Deterministic for a given seed."""
+    personas = {p["id"]: p for p in load_or_build()}
+    quests = {q["qid"]: q for q in load_catalog()[0]}
+    J = [j for j in read_jsonl(JUDGMENTS) if j["persona"] in personas and j["quest"] in quests]
+    rng = np.random.default_rng(seed)
+    buckets = {a: [j for j in J if sim_action(j) == a] for a in ("accept", "save", "skip")}
+    picked, per = [], n // 3
+    for a in ("accept", "save"):
+        idx = rng.permutation(len(buckets[a]))[:per]
+        picked += [buckets[a][i] for i in idx]
+    rest = [j for j in J if j not in picked]  # skips fill the remainder (and any shortfall above)
+    rest_skip = [j for j in rest if sim_action(j) == "skip"]
+    picked += [rest_skip[i] for i in rng.permutation(len(rest_skip))[: n - len(picked)]]
+    picked = [picked[i] for i in rng.permutation(len(picked))]
+    rows = [{"pair_id": f"{j['persona']}|{j['quest']}", "persona": j["persona"], "quest": j["quest"],
+             "persona_text": _persona_text(personas[j["persona"]]), "card": card(j["persona"], quests[j["quest"]])}
+            for j in picked]
+    write_jsonl(VALIDITY_PAIRS, rows)
+    print(f"wrote {len(rows)} pairs to {VALIDITY_PAIRS} "
+          f"(simulator actions: { {a: sum(sim_action(j) == a for j in picked) for a in buckets} })")
+
+
+def validity_report(labeler: str = "phey") -> dict:
+    J = {(j["persona"], j["quest"]): j for j in read_jsonl(JUDGMENTS)}
+    labels = latest_labels(LABELS_DIR / labeler / "sim_validity.jsonl", "pair_id")
+    if not labels:
+        raise SystemExit("no human labels yet: label the 'Simulator check' queue in the labeling tool first")
+    human, sim, h_ord, s_score, r_err = [], [], [], [], []
+    for pid, lab in labels.items():
+        j = J[tuple(pid.split("|", 1))]
+        human.append(lab["action"]); sim.append(sim_action(j))
+        h_ord.append({"skip": 0, "save": 1, "accept": 2}[lab["action"]])
+        s_score.append(j["p_save"] + 2 * j["p_accept"])
+        if lab.get("rating"):
+            r_err.append(abs(lab["rating"] - j["rating"]))
+    interested = lambda a: "yes" if a != "skip" else "no"  # noqa: E731
+    from scipy.stats import spearmanr
+    out = {"labeler": labeler, "pairs": len(human),
+           "action_agreement": float(np.mean([a == b for a, b in zip(human, sim)])),
+           "action_kappa": cohen_kappa(human, sim),
+           "interest_agreement": float(np.mean([interested(a) == interested(b) for a, b in zip(human, sim)])),
+           "interest_kappa": cohen_kappa([interested(a) for a in human], [interested(b) for b in sim]),
+           "spearman_human_vs_sim_score": float(spearmanr(h_ord, s_score).statistic),
+           "rating_mae": float(np.mean(r_err)) if r_err else None, "rating_pairs": len(r_err),
+           "confusion_human_by_sim": {h: {s: sum(1 for a, b in zip(human, sim) if a == h and b == s)
+                                          for s in ("accept", "save", "skip")} for h in ("accept", "save", "skip")}}
+    _write("e4_simulator_validity.json", out)
+    print(json.dumps(out, indent=2))
+    return out
+
+
 def _plot(curves: dict) -> None:
     import matplotlib
     matplotlib.use("Agg")
@@ -341,10 +413,15 @@ def main() -> None:
     j.add_argument("--limit", type=int, default=None)
     j.add_argument("--model", default=MODEL)
     sub.add_parser("run")
+    v = sub.add_parser("validity")
+    v.add_argument("action", choices=["sample", "report"])
+    v.add_argument("--labeler", default="phey")
     args = ap.parse_args()
     if args.cmd == "judge":
         globals()["MODEL"] = args.model
         judge(args.action, args.limit)
+    elif args.cmd == "validity":
+        validity_sample() if args.action == "sample" else validity_report(args.labeler)
     else:
         run()
 

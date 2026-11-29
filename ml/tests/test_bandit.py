@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-from sidequest_ml.recsys.bandit import D, Candidate, LinUCB, context, quality_tilde, rerank, reward
+from sidequest_ml.recsys.bandit import D, Candidate, LinUCB, context, crowd_score, quality_tilde, rerank, reward
 
 
 def C(i, tt=0.0, cat="food_drink", q=None, anywhere=False, ai=False, place=None, vec=None):
@@ -13,10 +13,10 @@ def C(i, tt=0.0, cat="food_drink", q=None, anywhere=False, ai=False, place=None,
 
 def test_context_layout():
     x = context(C(0, tt=0.7, cat="books", q=5.0), hour=18, weekend=True)
-    assert x.shape == (D,) and D == 17
+    assert x.shape == (D,) and D == 18
     assert x[0] == 0.7 and x[1] == 1.0          # tt score, q̃ for a perfect 5.0
     assert x[2 + 5] == 1.0 and x[2:10].sum() == 1  # books → group 5
-    assert x[16] == 1.0
+    assert x[16] == 1.0 and x[17] == 0.0         # weekend; crowd defaults to 0
     assert quality_tilde(None) == 0.0 and quality_tilde(1.0) == -1.0 and quality_tilde(3.5) == 0.25
 
 
@@ -76,3 +76,18 @@ def test_mmr_prefers_different_items():
     cands = [C(0, tt=0.9, cat="books", vec=v[0]), C(1, tt=0.89, cat="history", vec=v[0]), C(2, tt=0.7, cat="fitness", vec=v[1])]
     order = [c.quest_id for c, _, _ in rerank(cands, LinUCB(alpha=0.0), 12, False, k=2, beta=0.0, mmr_lambda=0.5)]
     assert order == ["0", "2"]  # near-duplicate of the first pick is pushed down
+
+
+def test_crowd_score_and_prior():
+    assert crowd_score(0, 0, 0.1) == 0.0                       # no data → neutral
+    assert crowd_score(10, 20, 0.1) > 0.5 > crowd_score(1, 10, 0.1) > -1.0
+    assert crowd_score(100, 100, 0.1) == 1.0                   # clipped
+    b = LinUCB(alpha=0.0, prior_crowd=1.0)
+    popular = Candidate(quest_id="p", tt_score=0.1, category="books", crowd=0.8)
+    niche = Candidate(quest_id="n", tt_score=0.3, category="books", crowd=-0.5)
+    assert rerank([niche, popular], b, 12, False, k=1, beta=0.0, mmr_lambda=0.0)[0][0].quest_id == "p"
+
+
+def test_old_17d_state_loads():
+    b = LinUCB.from_json({"a": np.eye(17).tolist(), "b": [0.0] * 17, "n_updates": 3})
+    assert b.A.shape == (D, D) and b.b.shape == (D,) and b.A[17, 17] == 1.0

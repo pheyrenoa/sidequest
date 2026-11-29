@@ -683,7 +683,8 @@ sidequest/
 - *Serving:* item_vectors are precomputed and stored in `quests.item_vector`; user_vector is computed on the fly from preferences + history (< 5 ms); top-200 retrieval via pgvector inner product, filtered by the hard filters.
 
 **Contextual re-ranker: LinUCB** (`bandit/linucb.py`)
-- Context per (user, quest), d = 17: `[two-tower score, quality q̃ (below), category one-hot collapsed to 8 groups, cost, effort, est_minutes norm, distance norm, hour-of-day sin/cos, is_weekend]`.
+- Context per (user, quest), d = 18: `[two-tower score, quality q̃ (below), category one-hot collapsed to 8 groups, cost, effort, est_minutes norm, distance norm, hour-of-day sin/cos, is_weekend, crowd]`.
+- **Crowd feature** (added after E4, see ITERATIONS.md #1): `crowd = clip((r − g)/g, −1, 1)` with `r = (accepts + 20g)/(impressions + 20)` per quest over all users and `g` the global accept rate, from `quest_events` (computed by the API, cached). A new user's θ starts at `e_tt + 0.5·e_crowd` so they get the crowd signal before any feedback; it stays learnable per user.
 - Reward: complete = 1.0 (+0.1 × (rating − 3)); accept/save = 0.6; dismiss = 0; impression with no action after ≥ 3 sessions = 0. Per-user `A, b` update on each event; the exploration α is tuned in simulation.
 - Final ordering: `UCB(x) + β·q̃` over the top-200 candidates (β tuned in E4, default 0.3), then **diversity post-processing** (MMR, λ = 0.3; at most 2 consecutive quests from the same category or place; Anywhere quests interleaved at most 3 per 10).
 - Explanations (S12): the top positive contributions `θ_i · x_i` mapped to templates, plus interest overlap and the nearest completed quest by item_vector. This makes ranking reasons faithful, not decorative.
