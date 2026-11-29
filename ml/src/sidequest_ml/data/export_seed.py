@@ -57,8 +57,11 @@ def quest_insert(label: dict, draft: dict) -> str:
     q = label["quest"]
     place = "null" if draft["anywhere"] else f"(select id from public.places where source_ref = {lit(draft['place_ref'])})"
     tags = sorted(set(q.get("tags", [])) | {q["category"]})
-    # Skip quietly if its place didn't make it into the catalog (e.g. an expired event).
-    guard = "" if draft["anywhere"] else f" where exists (select 1 from public.places where source_ref = {lit(draft['place_ref'])})"
+    # Idempotent: skip if this catalog quest is already there (re-running the seed must not duplicate quests),
+    # and skip quietly if its place didn't make it into the catalog (e.g. an expired event).
+    guard = f" where not exists (select 1 from public.quests where source = 'catalog' and title = {lit(q['title'])})"
+    if not draft["anywhere"]:
+        guard += f" and exists (select 1 from public.places where source_ref = {lit(draft['place_ref'])})"
     # Judge score (1–5) from `draft_quests judge` = the quest's starting quality before anyone rates it.
     # It scored the draft text; small edits during labeling don't change it. Unjudged → null (DB uses 3.5).
     judge = draft.get("judge") or {}

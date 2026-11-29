@@ -84,7 +84,7 @@ def test_export_sql_escapes_skips_expired_and_unsafe():
     assert stats == {"places": 1, "quests": 1}
     assert "'Bull McCabe''s'" in sql and "Old concert" not in sql
     assert "on conflict (source_ref) do nothing" in sql
-    assert ", 4, 'claude-sonnet-5-5' where exists" in sql  # judge score carried into quality_score
+    assert ", 4, 'claude-sonnet-5-5' where not exists (select 1 from public.quests where source = 'catalog'" in sql  # judge score carried into quality_score
     assert lit(None) == "null" and lit(True) == "true"
 
 
