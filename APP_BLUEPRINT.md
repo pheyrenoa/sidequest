@@ -24,8 +24,8 @@
 | C6 | **Three tabs: Feed · Explore · Passport.** "Post a quest" is a floating button on Feed and Explore. |
 | C7 | **Spin-offs:** any quest can be remixed via "Make your own spin-off". The spin-off links to the original ("↳ Spin-off of …"), and the original's author gets credit ("spin-offs inspired"). |
 | C8 | **Quest logs** (not "reviews"): rating + text + up to 6 photos, sorted **newest first only**, with threaded replies. |
-| C9 | **All accounts are private, with no public option.** Following requires an accepted **follow request**. Posted quests are public, but a user's completed quests and activity are visible only to accepted followers. Settings has **no privacy section**. |
-| C10 | Social: profiles with Follow/Request, follower/following counts, a **Find people** tab, people search, "people you follow did this" on quests, and follow-request notifications. |
+| C9 | **All accounts are public** (owner decision 2026-11-29, replaces private accounts). Anyone signed in can see a user's profile, posted and completed quests, followers and following. **Following is instant** (no request/accept). The only private thing is a quest log whose author turned off "Show my log on the quest page". Settings has **no privacy section**. |
+| C10 | Social: profiles with a Follow button, follower/following counts, a **Find people** tab, people search, "people you follow did this" on quests, and new-follower notifications. |
 | C11 | Quest photos: up to **6 per quest**. The creator picks a **cover**, which fills the ticket stub. Quests without photos show a **purple stub**. |
 | C12 | Price tiers: **Free**, **Budget-friendly (under $20 per person)**, **Splurge**. |
 | C13 | Feed filters (icon-only chips, multi-select dropdowns): **Time**, **Price**, **Distance** (Close by ≤ 30-min walk · Venture out 1+ mi · Anywhere), **Who** (Solo · With friends). No indoor/outdoor filter. |
@@ -58,7 +58,7 @@ One goal: **"Get the right sidequest to the right person in Durham, safely."** T
 - Personalized ranking with honest "Why this quest?" reasons.
 - A catalog that grows itself: new places become new quests automatically, without copying existing ones.
 - Remix culture: spin-offs credit the original.
-- Safety by design: no leaderboards or dares, private accounts, and a safety screen on every post and AI quest.
+- Safety by design: no leaderboards or dares, no real-time location sharing, and a safety screen on every post and AI quest.
 
 **Usage.** 2–4×/week, one-handed: pick a quest in 1–3 minutes, do it offline, log it in about 30 seconds.
 
@@ -84,7 +84,7 @@ One goal: **"Get the right sidequest to the right person in Durham, safely."** T
 | R5 | Completion requires stars; the log text and up to 6 photos are optional; no verification. |
 | R6 | Quest pages show Where (pin · place · miles + tappable map) or the Anywhere note, then steps, photos carousel, spin-offs (max 3 + "See all N"), and quest logs (max 3 + "See all N"). |
 | R7 | Spin-offs keep a `parent_quest_id`, show "↳ Spin-off of …", must change at least one step, and increment the original author's "spin-offs inspired". |
-| R8 | All accounts are private. Follow = request → accept. A non-follower viewing a profile sees posted quests but a lock on completed quests. |
+| R8 | All accounts are public. Follow is instant (one tap, undo by unfollowing). Any signed-in user can see a profile's posted and completed quests. |
 | R9 | Auto-generation publishes ≤ 2 grounded, novel, safe quests per new place within 24 h (§12.4). |
 | R10 | Production hardening: rate limits, caching, monitoring, structured logs, fallbacks (§9.7). |
 
@@ -104,8 +104,8 @@ One goal: **"Get the right sidequest to the right person in Durham, safely."** T
 | F11 | Quest logs list with threaded replies | `Reviews` (legacy filename) | `logs`, `log_replies` |
 | F12 | Report | `Report` | `reports` |
 | F13 | Passport: stats, recent quests, Active/Saved/Done/Posted | `Passport` | views over `user_quests`, `quests` |
-| F14 | Followers / Following / Find people + requests | `Followers` | `follows`, `follow_requests` |
-| F15 | Public profile (private-account rules) | `Profile` | RLS-guarded queries |
+| F14 | Followers / Following / Find people | `Followers` | `follows` |
+| F15 | Public profile | `Profile` | RLS-guarded queries |
 | F16 | Notifications | `Notifications` | `notifications` |
 | F17 | Settings (Account, Notifications, Appearance, About, Delete) | `Settings` | `profiles`, `notification_prefs` |
 | F18 | Edit preferences + recalibrate | `EditPrefs` | `preferences` |
@@ -285,6 +285,12 @@ Contrast: white on `primary` ≈ 9.6:1; `primary` on `sun` ≈ 7.8:1; `ink2` on 
 
 Format: **Layout (top→bottom) · Behavior · Data · Links.** Copy all text exactly as in the mockup.
 
+> **Mockup content is placeholder data (owner rule, 2026-11-29).** Names (Maya, Dee, Jordan…), quests, counts,
+> ratings, dates and notification examples in the mockup only show the *layout and format* (e.g. how a notification
+> or the "★ 4.6 · @user" ticket footer looks). The app shows each user's real data: their own name, follows,
+> followers, quests and notifications. Never seed or hard-code the mockup's people, quests or notifications.
+> Fixed UI copy (button labels, headings, empty states) is still copied exactly.
+
 ### S01 Landing — `Main`
 - **Layout:** logo row (28 px `primary` rounded square with a small rotated `sun` diamond, then "Sidequest" Fraunces 24 `primary`). Hero: two overlapping QuestTickets rotated −5° and +3° (Thrift outfit, Bull City Mural Hunt). Headline "Your free hour, turned into a small adventure." (Display 32). Body "Personal, local, safe quests around Durham. Post your own, or spin off someone else's." Bottom: primary "Get started" and text link "I already have an account".
 - **Links:** both → S02. No guest option.
@@ -337,7 +343,7 @@ Format: **Layout (top→bottom) · Behavior · Data · Links.** Copy all text ex
 - Top: search field (focused, 2 px `primary` border) + "Cancel" → Feed. Segmented **Quests | People**.
 - Empty query: "Recent" rows (clock icon) and "Try" chips.
 - Quests: "{n} quests for '{q}'" + QuestTickets. No results: card "Nothing for '{q}' yet" + "Post a quest".
-- People: rows (44 px avatar, name, @username · context) with a button: **Request** (`primary`) / **Requested** / **Following** (outlined) → toggles a follow request. Row → S22.
+- People: rows (44 px avatar, name, @username · context) with a button: **Follow** (`primary`) / **Following** (outlined) → follows or unfollows instantly. Row → S22.
 
 ### S12 Why this quest? — `Why`
 - Sheet over a dimmed feed. "Why this quest?" + quest name, then 4 reason rows (38 px `tint` icon tile + sentence with bold keywords): interests matched · fits usual time/price · "**3 people you follow** did this" · "Somewhere new: you haven't done a quest near **Golden Belt Arts**". "How recommendations work →" (→ S28). Buttons: "Show fewer like this" (secondary, logs a dismiss) and "Got it" (primary).
@@ -410,31 +416,31 @@ Format: **Layout (top→bottom) · Behavior · Data · Links.** Copy all text ex
 
 ### S21b Followers / Following / Find people — `Followers`
 - Title "@maya_explores". Segmented **128 Followers | 96 Following | Find people**.
-- Followers: "FOLLOW REQUESTS · 2" rows with "Accept" (primary) and "✕" (decline), then "FOLLOWERS" rows with "Request back" / "Following".
+- Followers: "FOLLOWERS" rows with "Follow back" (`primary`) / "Following" (outlined). No requests section.
 - Following: rows with "Following" (tap to unfollow).
-- Find people: a search field "Search by name or @username" (live filter) + "PEOPLE YOU MAY KNOW" rows with "Request" / "Requested".
-- Footer note with a lock icon: "Every Sidequest account is private. People only see your activity after you accept their request."
+- Find people: a search field "Search by name or @username" (live filter) + "PEOPLE YOU MAY KNOW" rows with "Follow" / "Following".
+- No privacy footer note (accounts are public).
 
 ### S22 Profile — `Profile`
 - Back, ⋯ (report/block). 72 px avatar, name, @username, bio. A 4-column stat row: followers · following · quests done · **spin-offs inspired** (that tile is `tint`).
-- Buttons: **Following** / **Request to follow** / **Requested** (state machine) + "Share". "Followed by **Jordan**, **Priya** and 3 others you follow".
-- Sticky segmented **Posted N | Done N**. Posted = QuestTickets (always visible; quests are public). Done = QuestTickets **only if following**, otherwise a lock card: "This account is private" / "…posted quests are public, but what they've done is only visible to approved followers."
+- Buttons: **Follow** / **Following** (tap to unfollow) + "Share". "Followed by **{name}**, **{name}** and N others you follow" (names come from real follows).
+- Sticky segmented **Posted N | Done N**. Both tabs show QuestTickets to everyone (no lock card).
 
 ### S24 Notifications — `Notifications`
 - "Mark all read". Groups TODAY / EARLIER (mono labels). Types (exact copy):
-  - "**Sam Ortiz** requested to follow you" + Accept/Decline (→ "Accepted · Sam can now see your activity")
+  - "**{name}** started following you" + Follow back (or "Following")
   - "**Jordan Kim** made a spin-off of your quest **…**" (you got credit)
   - "**Dee Johnson**, who you follow, posted a quest: **…**"
   - "**Priya Shah** reviewed your quest **…** ★★★★★"
   - "**2 new quests** near Brightleaf Square, a spot you posted" (AI-made)
   - "Still on **…**?" + Complete / View quest
-  - "**Leo Park** accepted your follow request"
+
   - "Your quest **…** was approved and is live"
   - "**6 new quests** within a mile of you this week" (weekly digest)
 - Unread rows show the `dot`.
 
 ### S25 Settings — `Settings`
-- Groups: **ACCOUNT** (Email · Interests & preferences → S26 · Sign out → S01), **NOTIFICATIONS** switches (Follow requests · Spin-offs of my quests · Reviews on my quests · Weekly digest; on = `primary` track + white knob), **APPEARANCE** segmented (System / Light / Dark), **ABOUT** (How Sidequest works → S28 · Data sources & licenses · Version), and an outlined `danger` "Delete account". **No privacy section.**
+- Groups: **ACCOUNT** (Email · Interests & preferences → S26 · Sign out → S01), **NOTIFICATIONS** switches (New followers · Spin-offs of my quests · Reviews on my quests · Weekly digest; on = `primary` track + white knob), **APPEARANCE** segmented (System / Light / Dark), **ABOUT** (How Sidequest works → S28 · Data sources & licenses · Version), and an outlined `danger` "Delete account". **No privacy section.**
 
 ### S26 Edit preferences — `EditPrefs`
 - Interests chips (same 12) · Usual time · Price · "Measure distances from: My current location · Change" · card "Recalibrate · Redo the 8-card gut check" → S06 · sticky "Save" → S25.
@@ -455,7 +461,7 @@ Format: **Layout (top→bottom) · Behavior · Data · Links.** Copy all text ex
 2. **Do a quest:** S10 → ticket → S11 → Start (sticky bar becomes Abandon / Mark complete; Feed shows the continue banner) → later S11 or S21 Active → Mark complete → S13 → stamp → S21.
 3. **Spin-off:** S11 → spin-off box or ⋯ → S18b (change ≥ 1 step, add photos, pick a cover) → Publish → original's author notified → original lists it under Spin-offs.
 4. **Post:** Feed/Explore FAB, long-press on the map, or Passport "Post another" → S18 → Publish → Passport Posted.
-5. **Social:** S16 People or S21b Find people → Request → the other user accepts in S24/S21b → their Done tab unlocks on S22.
+5. **Social:** S16 People or S21b Find people → Follow (instant) → their activity shows on S22 and in "people you follow did this"; they get a new-follower notification.
 6. **Logs:** S11 "See all N quest logs" → S23 → Reply → thread.
 7. **Auto-generation (system):** new place → worker → AI quest appears with "AI-made"/"New" badges in Feed/Explore; logged in S28/S30.
 
@@ -550,7 +556,7 @@ All `id`s are `uuid default gen_random_uuid()` unless noted. Timestamps are `tim
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `profiles` | `id` (= `auth.users.id`), `username citext unique` (3–20, `[a-z0-9_.]`), `display_name`, `avatar_path`, `bio`, `is_admin bool`, `created_at` | **Every account is private** (no flag) |
+| `profiles` | `id` (= `auth.users.id`), `username citext unique` (3–20, `[a-z0-9_.]`), `display_name`, `avatar_path`, `bio`, `is_admin bool`, `created_at` | **Every account is public** (no flag) |
 | `preferences` | `user_id` PK, `interests text[]`, `time_pref`, `price_pref` (free/budget/splurge), `mobility`, `group_pref`, `calibration jsonb`, `user_vector vector(64)`, `distance_origin geography(point)` | |
 | `places` | `name`, `category`, `geog geography(point)`, `address`, `source` (osm/durham_open_data/duke_events/user/manual), `source_ref unique`, `description`, `embedding vector(384)`, `tsv tsvector` | No district |
 | `quests` | `title` (5–60), `hook` (10–140), `steps jsonb` (1–5 strings), `anywhere bool`, `place_id` (null iff anywhere), `est_minutes` (15–240), `price_tier` (free/budget/splurge), `setting` (indoor/outdoor/either), `group_size` (solo/friends/any), `tags text[]`, `needs text[]` (Anywhere "What you need"), `source` (user/ai/catalog), `author_id`, `parent_quest_id` (spin-off of), `changed_steps int[]`, `cover_photo_id`, `status` (draft/in_review/published/hidden/removed), `safety_label`, `xp`, `avg_rating`, `log_count`, `quality_score` (judge 1–5), `quality_model`, `quality_blend` (generated: judge blended with ratings, §12.2), `spinoff_count`, `gen_reason`, `generation_job_id`, `embedding vector(384)`, `item_vector vector(64)`, `tsv`, `serial_no int` (ticket "No.0388", sequence) | Spin-off requires ≥ 1 changed step (trigger) |
@@ -559,29 +565,29 @@ All `id`s are `uuid default gen_random_uuid()` unless noted. Timestamps are `tim
 | `logs` | `quest_id`, `user_id`, `rating smallint 1–5`, `body ≤ 1000`, `show_on_quest bool`, `created_at` | Sorted newest first |
 | `log_photos` | `log_id`, `storage_path`, `position` | Max 6 |
 | `log_replies` | `log_id`, `user_id`, `body ≤ 500`, `created_at` | Flat thread per log |
-| `follow_requests` | PK (`requester_id`,`target_id`), `status` (pending/accepted/declined), `created_at` | Accept → insert into `follows` |
+
 | `follows` | PK (`follower_id`,`followee_id`), `created_at` | |
-| `notifications` | `user_id`, `type` (follow_request/request_accepted/spinoff_of_yours/followee_posted/log_on_yours/new_near_your_spot/quest_approved/still_on_quest/digest), `payload jsonb`, `read_at` | |
-| `notification_prefs` | `user_id` PK, `follow_requests`, `spinoffs`, `logs`, `digest` (bools) | Settings switches |
+| `notifications` | `user_id`, `type` (new_follower/spinoff_of_yours/followee_posted/log_on_yours/new_near_your_spot/quest_approved/still_on_quest/digest), `payload jsonb`, `read_at` | |
+| `notification_prefs` | `user_id` PK, `new_followers`, `spinoffs`, `logs`, `digest` (bools) | Settings switches |
 | `events` | `user_id`, `quest_id`, `type` (impression/open/save/unsave/dismiss/accept/abandon/complete/rate), `value`, `rec_id`, `position`, `context jsonb`, `idempotency_key unique` | Recommender log |
 | `recommendations`, `bandit_state`, `generation_jobs`, `generation_runs`, `safety_verdicts`, `reports` | as in §12 | |
 
 Derived views: `profile_stats` (quests done, XP, spin-offs inspired = count of published quests whose `parent_quest_id` belongs to the user's quests), `quest_social` (followees who completed a quest, for "people you follow did this").
 
 ### 10.2 Key triggers / functions
-- `on_follow_request_accepted` → insert into `follows` + `notifications(request_accepted)`.
+- `on_follow_insert` → `notifications(new_follower)` for the followed user.
 - `on_quest_published` (spin-off) → increment the parent's `spinoff_count`, notify the parent's author.
 - `on_log_insert` → update `avg_rating` / `log_count`, notify the quest author.
 - `enforce_photo_limit` (6), `enforce_spinoff_change` (≥ 1 changed step), `assign_serial_no`.
 - RPC `quests_in_bbox(min_lng, min_lat, max_lng, max_lat)` for Explore; `search_quests(q)` (FTS + vector hybrid); `search_people(q)`.
 
-### 10.3 Row Level Security (private accounts)
+### 10.3 Row Level Security (public accounts)
 - `profiles`: any signed-in user can read `id, username, display_name, avatar_path, bio` (needed for search and Find people). Only the owner can update.
 - `quests` + `quest_photos`: everyone signed in reads `status='published'`; the author reads their own drafts/in_review; inserts go through FastAPI publish (service role) so safety always runs.
 - `user_quests`: the owner reads/writes. **Followers** read rows with `status='completed'` (for the Done tab and "people you follow did this"): `exists (select 1 from follows where follower_id = auth.uid() and followee_id = user_quests.user_id)`.
 - `logs`, `log_photos`, `log_replies`: readable by everyone signed in when `show_on_quest = true`; the author can always read; insert as self only.
-- `follow_requests`: requester and target can read; the requester inserts; the target updates status.
-- `follows`: both parties can read; inserted only by the accept trigger; either side can delete (unfollow / remove follower).
+
+- `follows`: everyone signed in can read; a user inserts only rows where they are the follower; either side can delete (unfollow / remove follower).
 - `notifications`, `preferences`, `notification_prefs`, `events`: owner only.
 
 ### 10.4 FastAPI endpoints (ML side)
@@ -613,7 +619,7 @@ Derived views: `profile_stats` (quests done, XP, spin-offs inspired = count of p
 | `SpinoffBox`, `SpinoffRow` | Detail | |
 | `LogCard`, `LogThread`, `ReplyComposer` | Detail, Reviews | |
 | `SocialProofRow` | Detail | Overlapping avatars |
-| `PersonRow` + `FollowButton` (Request/Requested/Following/Request back/Accept) | Search, Followers, Notifications | |
+| `PersonRow` + `FollowButton` (Follow/Following/Follow back) | Search, Followers, Notifications | |
 | `Segmented`, `ChipGroup`, `StarRating`, `Toast`, `Sheet`, `EmptyState`, `ProgressSegments` | many | |
 
 ### 11.2 Repo (GitHub monorepo)
@@ -767,7 +773,6 @@ Cite and connect, in the README and walkthrough:
 
 ---
 
-
 ---
 
 ## 14. Implementation roadmap (ML first; about 2.5 weeks)
@@ -830,15 +835,15 @@ Secrets go in `.env` files (never committed); `.env.example` lists every variabl
 | J4 | Make your own spin-off: change a step, add 2 photos, pick a cover → publish | Ticket stub shows the cover; original lists the spin-off; author notified |
 | J5 | Post Anywhere quest | No map on its page; Anywhere line on the ticket; appears in Explore "Anywhere" |
 | J6 | Logs: open "See all", reply to a log | Reply appears in the thread; newest first only |
-| J7 | Private accounts: user B requests A → A accepts in Notifications → B sees A's Done tab | RLS denies before acceptance |
-| J8 | Search people → Request → Requested; Find people search filters live | |
+| J7 | Public accounts: user B follows A (instant) → A gets a new-follower notification → B sees A's Done tab; a log A hid from the quest page stays hidden from B | RLS |
+| J8 | Search people → Follow → Following; Find people search filters live | |
 | J9 | Explore long-press → Post prefilled | |
 
 ### 15.2 Visual parity
 For each `design/mockup/<Screen>.dc.html`, take a 390×844 screenshot of the app screen and the mockup and compare: colors (token exact), type styles, spacing within ±2 px, the same copy, the same element order. A mismatch is a bug.
 
 ### 15.3 Backend, ML, data
-- RLS tests (pgTAP or supabase-js with two test users): private activity is hidden from non-followers; users can't insert quests directly; photo limit and spin-off triggers fire.
+- RLS tests (pgTAP or supabase-js with two test users): completed quests are readable by everyone, hidden logs only by their author, users can only create follows as themselves; users can't insert quests directly; photo limit and spin-off triggers fire.
 - API pytest (auth, limits, cache invalidation, safety fail-closed). ML unit tests (shapes, loss decreases, metric correctness, no leakage, train/serve feature parity). Generator contract (schema-valid, grounded, novel, idempotent).
 
 ### 15.4 AI attribution
@@ -857,14 +862,13 @@ iPhone + Android in Expo Go, plus web at 390 and 1280 widths. Feed scrolls at 60
 | Detail | Section order exactly as in §5 S11; max 3 spin-offs/logs + "See all"; ⋯ menu works; no "How this quest was made" box |
 | Spin-offs | Parent link, ≥ 1 changed step, credit counted and notified |
 | Logs | Photos ≤ 6, replies, newest first only |
-| Privacy | All accounts private; requests/accept; non-followers see the lock on Done; no privacy section in Settings |
+| Privacy | All accounts public; instant follow; Done visible to everyone; hidden logs stay hidden; no privacy section in Settings |
 | Auth | Email + password sign-up/sign-in (no confirmation email) + unique username |
 | Photos | ≤ 6 per quest/log; cover drives the ticket stub; purple stub when there are none |
 | ML | §12 results files exist; §17 claims each have an evidence path |
 | Deploy | Runs in Expo Go SDK 58; web export live on Vercel |
 
 ---
-
 
 ## 17. Rubric claim map (submit in the self-assessment)
 
