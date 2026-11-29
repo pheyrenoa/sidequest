@@ -28,7 +28,8 @@ import torch
 from anthropic.types.message_create_params import MessageCreateParamsNonStreaming
 from anthropic.types.messages.batch_create_params import Request
 
-from ..config import PROCESSED_DIR
+from ..config import LABELS_DIR, PROCESSED_DIR
+from ..labeling import latest_labels
 from ..data.places import haversine_m, read_jsonl, write_jsonl
 from ..recsys.bandit import Candidate, LinUCB, rerank, reward
 from ..recsys.data import CATS, UNKNOWN, load_yelp, to_device
@@ -42,8 +43,8 @@ from .personas import load_or_build
 SIM = PROCESSED_DIR / "sim"
 JUDGMENTS = SIM / "judgments.jsonl"
 BATCH_STATE = SIM / "judge_batch.json"
-MODEL = "claude-opus-5-5"
-PROMPT_VERSION = "sim-v1"
+MODEL = "claude-haiku-5-5"  # owner choice: cheapest model for the simulator (pinned, per blueprint D3)
+PROMPT_VERSION = "sim-v2"  # v2: published catalog only
 CHUNK = 20
 SESSIONS, SHOWN = 20, 10
 PRICE_TEXT = {"free": "Free", "budget": "Under $20", "splurge": "Splurge"}
@@ -70,15 +71,22 @@ SCHEMA = {
 
 
 # ---------------------------------------------------------------- catalog
-def load_catalog() -> tuple[list[dict], dict]:
-    drafts = read_jsonl(PROCESSED_DIR / "quest_drafts.jsonl")
+def load_catalog(labeler: str = "phey") -> tuple[list[dict], dict]:
+    """The published catalog: drafts labeled publish + safe, with the labeler's edits, one per title
+    (the same rule as export_seed, so E4 runs on exactly what users would see)."""
+    drafts = {d["draft_id"]: d for d in read_jsonl(PROCESSED_DIR / "quest_drafts.jsonl")}
     places = {p["source_ref"]: p for p in read_jsonl(PROCESSED_DIR / "places.jsonl")}
-    quests = []
-    for d in drafts:
+    labels = latest_labels(LABELS_DIR / labeler / "catalog.jsonl", "draft_id")
+    quests, titles = [], set()
+    for did, lab in sorted(labels.items()):
+        d = drafts.get(did)
+        if not d or lab.get("decision") != "publish" or lab.get("safety") != "safe" or lab["quest"]["title"] in titles:
+            continue
         pl = places.get(d["place_ref"]) if d["place_ref"] else None
         if not d["anywhere"] and not pl:
             continue
-        quests.append({**d, "qid": d["draft_id"], "place_name": pl["name"] if pl else None,
+        titles.add(lab["quest"]["title"])
+        quests.append({**d, **lab["quest"], "qid": did, "place_name": pl["name"] if pl else None,
                        "lat": pl["lat"] if pl else None, "lng": pl["lng"] if pl else None,
                        "quality": (d.get("judge") or {}).get("score")})
     return quests, places
@@ -122,7 +130,7 @@ def _requests(personas: list[dict], quests: list[dict]) -> list[tuple[str, dict]
             prompt = (f"<persona>\n{_persona_text(p)}\n</persona>\n<cards>\n"
                       f"{json.dumps([card(p['id'], q) for q in chunk], ensure_ascii=False)}\n</cards>")
             out.append((f"{p['id']}--{k // CHUNK}", {
-                "model": MODEL, "max_tokens": 8000,
+                "model": MODEL, "max_tokens": 8000,  # MODEL read at call time (--model overrides it)
                 "output_config": {"effort": "low", "format": {"type": "json_schema", "schema": SCHEMA}},
                 "system": [{"type": "text", "text": SYSTEM, "cache_control": {"type": "ephemeral"}}],
                 "messages": [{"role": "user", "content": prompt}],
@@ -182,8 +190,11 @@ def judge(cmd: str, limit: int | None) -> None:
     else:  # sync smoke test, with server-side fallback on refusals
         rows = []
         for cid, p in reqs:
-            msg = client.beta.messages.create(**{k: v for k, v in p.items() if k != "_meta"},
-                                              betas=["server-side-fallback-2026-07-01"], fallbacks="default")
+            params = {k: v for k, v in p.items() if k != "_meta"}
+            if "haiku" in MODEL:  # no server-side refusal fallback on Haiku
+                msg = client.messages.create(**params)
+            else:
+                msg = client.beta.messages.create(**params, betas=["server-side-fallback-2026-07-01"], fallbacks="default")
             rows += _parse(p["_meta"], msg)
             print(f"{cid}: {msg.usage.input_tokens} in / {msg.usage.output_tokens} out")
         _append(rows)
