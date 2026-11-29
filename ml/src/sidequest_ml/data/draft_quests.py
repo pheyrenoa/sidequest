@@ -40,10 +40,11 @@ BATCH_STATE = PROCESSED_DIR / "draft_batch.json"
 SYSTEM = """You write "sidequests" for Sidequest, an app of small, doable local adventures in Durham, NC.
 A sidequest is a concrete thing to do in a free hour or afternoon, not a place listing.
 
-Write in the voice of these examples (title · hook · steps):
-- Trail mile, then a treat · Walk or bike one mile of the Tobacco Trail, then reward yourself with something cold. · [Start at the trailhead and walk or bike one mile south. | Turn around at the mile marker. Bonus points for a photo of it. | Treat yourself to something cold on the way back.]
-- Plaque detective · Find three historic plaques around the old tobacco warehouses and read every word. · [Find three plaques around the warehouses. | Read every word of each one. | Pick the fact you'd tell a friend.]
-- Make hwachae (Anywhere) · Whip up Korean watermelon punch with soda and whatever fruit you have, then share it. · [Scoop watermelon into balls or cubes and add any other fruit you have. | Add ice and pour soda over it. A splash of milk makes it creamy. | Serve it to at least one other person and get their verdict.]
+These examples only show the voice and format (title · hook · steps). They are not real catalog quests:
+never reuse their titles, wording or ideas.
+- Bench-to-bench park loop · Hop between five benches in one park and give each a one-word review. · [Pick a park and find five benches. | Sit on each for two minutes. | Give each bench a one-word review and crown a winner.]
+- Ten-minute sketch stop · Sit in front of one old building and sketch it before the timer runs out. · [Choose a building with an interesting door or window. | Set a ten-minute timer and sketch it. | Add one detail you only noticed while drawing.]
+- Mystery soup night (Anywhere) · Make a pot of soup from only what's already in your kitchen, then name it. · [Pull out every vegetable and can you have. | Cook a soup without buying anything. | Give it a ridiculous name and serve it to someone.]
 
 Rules:
 - title 5–60 characters, playful and specific. hook 10–140 characters, one sentence.

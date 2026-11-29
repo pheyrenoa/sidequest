@@ -1,13 +1,10 @@
 # AI-assisted: Claude Code; reviewed/modified by Phey.
-import csv
 import json
-import re
 from datetime import datetime, timezone
 from types import SimpleNamespace
 
 import pytest
 
-from sidequest_ml.config import MANUAL_PLACES_CSV, REPO_ROOT
 from sidequest_ml.data.draft_quests import build_requests, parse_message
 from sidequest_ml.data.export_seed import build_sql, lit, xp_for
 from sidequest_ml.data.places import Place
@@ -91,15 +88,3 @@ def test_export_sql_escapes_skips_expired_and_unsafe():
 
 def test_xp_matches_mockup_examples():
     assert [xp_for(60, "low"), xp_for(90, "medium"), xp_for(150, "medium"), xp_for(15, "low")] == [30, 45, 50, 10]
-
-
-def test_manual_places_match_seed_sql():
-    """supabase/seed.sql inserts the mockup places itself; keep it in sync with the CSV."""
-    with MANUAL_PLACES_CSV.open() as f:
-        rows = list(csv.DictReader(r for r in f if not r.startswith("#")))
-    seed = (REPO_ROOT / "supabase" / "seed.sql").read_text()
-    for r in rows:
-        m = re.search(rf"POINT\((-?[\d.]+) (-?[\d.]+)\)'\)[^\n]*'manual:{re.escape(r['slug'])}'", seed)
-        assert m, f"{r['slug']} missing from seed.sql"
-        assert abs(float(m.group(1)) - float(r["lng"])) < 1e-6 and abs(float(m.group(2)) - float(r["lat"])) < 1e-6
-        assert f"('{r['name']}', '{r['category']}'" in seed

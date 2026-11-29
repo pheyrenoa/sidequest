@@ -42,8 +42,8 @@ cd ml && python3 -m venv .venv && .venv/bin/pip install -e ".[dev,labeling]"
 
 | | manual | OSM | Durham | Duke events | total |
 |---|---|---|---|---|---|
-| Raw records | 9 | 838 | 342 | 12 | 1,201 |
-| After dedup | 9 | 746 | 249 | 9 | **1,013** (185 merged) |
+| Raw records | 6 | 838 | 342 | 9 | 1,195 |
+| After dedup | 6 | 746 | 249 | 9 | **1,010** (185 merged) |
 
 Duke events: 211 in the 30-day feed, 193 skipped by category, 4 with no physical venue, 5 with a venue that couldn't be
 geocoded (e.g. "East Duke 201 - Nelson Music Room"), 9 kept.
@@ -133,11 +133,11 @@ Download it yourself (academic license; it may not be used commercially) and put
   items for that user (no future leakage). Seeded and deterministic; tested in `ml/tests/test_yelp_split.py`.
 - Counts after filtering: **TBD** (`data/processed/yelp/stats.json`).
 
-## Mock seed content
+## Seed data
 
-`supabase/seed.sql` loads the people, quests, logs, spin-offs, follows and notifications shown in `design/mockup/`
-(demo account `maya_explores@example.com`). Placeholder photos are generated from the mockup's gradient scenes
-(`python -m sidequest_ml.data.seed_photos`). It is demo data, not part of D1, and is never used for training or evaluation.
+`supabase db reset` loads only the catalog (`supabase/seed/10_catalog.sql`). There are no fake users, quests or
+notifications: profiles, follows, logs and notifications all come from real sign-ups and activity. The mockup's names
+and copy are design references only.
 
 ## Limitations
 
