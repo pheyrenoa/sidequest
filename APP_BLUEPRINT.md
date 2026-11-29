@@ -29,7 +29,7 @@
 | C11 | Quest photos: up to **6 per quest**. The creator picks a **cover**, which fills the ticket stub. Quests without photos show a **purple stub**. |
 | C12 | Price tiers: **Free**, **Budget-friendly (under $20 per person)**, **Splurge**. |
 | C13 | Feed filters (icon-only chips, multi-select dropdowns): **Time**, **Price**, **Distance** (Close by ≤ 30-min walk · Venture out 1+ mi · Anywhere), **Who** (Solo · With friends). No indoor/outdoor filter. |
-| C14 | Sign-up uses an **emailed 6-digit code** (Supabase Auth OTP), then **pick a username**. No passwords and no guest mode. |
+| C14 | **Email + password** (owner decision 2026-11-29, replaces the emailed 6-digit code): create an account with email and a password, then **pick a username**; sign in with the same email and password. No confirmation email for now, no guest mode. |
 | C15 | Platform: **Expo SDK 58**, run on the owner's phone with **Expo Go**. A **web export** of the same code is deployed for graders (rubric "web app" item). |
 | C16 | Backend: **Supabase** (Postgres + pgvector, Auth, Storage) plus a **FastAPI** ML service. Version control on **GitHub**. |
 
@@ -77,7 +77,7 @@ One goal: **"Get the right sidequest to the right person in Durham, safely."** T
 ### 2.2 Testable requirements
 | ID | Requirement |
 |---|---|
-| R1 | Email → code → username → onboarding → feed in ≤ 2 minutes; onboarding steps are skippable. |
+| R1 | Email + password → username → onboarding → feed in ≤ 2 minutes; onboarding steps are skippable. |
 | R2 | The feed is personalized (two people see different orders) and honors multi-select Time/Price/Distance/Who filters server-side. |
 | R3 | Every feed quest has "Why?" with ≥ 2 faithful reasons. |
 | R4 | Save, start, abandon, and complete are optimistic and logged as recommender events. |
@@ -91,7 +91,7 @@ One goal: **"Get the right sidequest to the right person in Durham, safely."** T
 ### 2.3 Feature list (MVP = everything in the mockup)
 | ID | Feature | Mockup file(s) | Backend |
 |---|---|---|---|
-| F1 | Email OTP sign-in + username | `SignIn` | Supabase Auth + `profiles` |
+| F1 | Email + password sign-up/sign-in + username | `SignIn` | Supabase Auth + `profiles` |
 | F2 | Onboarding: interests, constraints, location permission, 8-card calibration | `Interests`, `Constraints`, `DistrictPick` (location screen; legacy filename), `Calibrate` | `preferences`, ML `/v1/onboarding` |
 | F3 | Personalized feed + icon filters + search bar + continue banner | `Feed` | ML `/v1/feed` |
 | F4 | Search (Quests / People) | `Search` | Postgres FTS + pgvector; `profiles` |
@@ -123,7 +123,7 @@ One goal: **"Get the right sidequest to the right person in Durham, safely."** T
 | ID | Screen | Mockup file | Presentation | Route (Expo Router) |
 |---|---|---|---|---|
 | S01 | Landing | `Main.dc.html` | Full screen | `/(auth)/index` |
-| S02 | Sign in: email → code → username | `SignIn.dc.html` | Full screen, 3 steps | `/(auth)/sign-in` |
+| S02 | Sign in / create account: email + password → username | `SignIn.dc.html` | Full screen, 3 steps | `/(auth)/sign-in` |
 | S03 | Interests | `Interests.dc.html` | Onboarding 1/4 | `/(onboarding)/interests` |
 | S04 | Constraints | `Constraints.dc.html` | Onboarding 2/4 | `/(onboarding)/constraints` |
 | S05 | Location permission | `DistrictPick.dc.html` | Onboarding 3/4 | `/(onboarding)/location` |
@@ -289,11 +289,15 @@ Format: **Layout (top→bottom) · Behavior · Data · Links.** Copy all text ex
 - **Layout:** logo row (28 px `primary` rounded square with a small rotated `sun` diamond, then "Sidequest" Fraunces 24 `primary`). Hero: two overlapping QuestTickets rotated −5° and +3° (Thrift outfit, Bull City Mural Hunt). Headline "Your free hour, turned into a small adventure." (Display 32). Body "Personal, local, safe quests around Durham. Post your own, or spin off someone else's." Bottom: primary "Get started" and text link "I already have an account".
 - **Links:** both → S02. No guest option.
 
-### S02 Sign in — `SignIn` (3 steps in one screen)
-1. **Email:** "Sign in or create an account", "We'll email you a 6-digit code. No password.", Email input, primary "Send code".
-2. **Code:** "Enter your code", "Sent to {email}. It expires in 10 minutes.", six 46×56 boxes (Space Mono 22; focused box white with 2 px `primary` border), primary "Verify", "Change email" link + "Resend in 30s".
-3. **Username** (new users only): "Pick a username", "This is how people find and request to follow you. Your account is private." An `@` prefixed input with live validation (3–20 chars `[a-z0-9_.]`). Message below: green "@x is available" or red "is taken" / format hint, with a matching border color. "Display name" input. Primary "Continue" (disabled at 45% opacity while invalid).
-- **Behavior:** `supabase.auth.signInWithOtp({ email })` → `verifyOtp({ email, token, type: 'email' })`. Existing users skip step 3 and go to Feed. Back arrow steps backward. Footer: Terms/Privacy line.
+### S02 Sign in — `SignIn` (2 steps in one screen)
+> Owner decision (2026-11-29): email + password instead of the mockup's emailed code. Reuse the mockup's input, button,
+> heading and spacing styles exactly; the code-entry boxes, "Change email" and "Resend" are not used.
+1. **Email + password:** segmented control **Sign in | Create account** (§4.5 style). Email input, Password input with a
+   "Show" toggle (min 8 characters; on Create account a hint line under it). Primary "Sign in" / "Create account"
+   (45% opacity until the fields are valid). Errors appear under the field in `danger` ("Wrong email or password",
+   "An account with this email already exists").
+2. **Username** (new accounts only): "Pick a username", "This is how people find and follow you." An `@` prefixed input with live validation (3–20 chars `[a-z0-9_.]`). Message below: green "@x is available" or red "is taken" / format hint, with a matching border color. "Display name" input. Primary "Continue" (disabled at 45% opacity while invalid).
+- **Behavior:** Create account → `supabase.auth.signUp({ email, password })` → step 2. Sign in → `signInWithPassword({ email, password })` → Feed (or step 2 if the user never picked a username). Back arrow steps backward. Footer: Terms/Privacy line. No "Forgot password" yet: it needs outgoing email (add with SMTP later).
 
 ### S03 Interests — `Interests`
 - 4-segment progress bar (1 filled `primary`), back arrow, "Skip" (→ Feed). "STEP 1 OF 4" (mono), "What sounds fun?", "Pick at least 3. This seeds your feed."
@@ -447,7 +451,7 @@ Format: **Layout (top→bottom) · Behavior · Data · Links.** Copy all text ex
 ---
 
 ## 6. Key journeys
-1. **First launch:** S01 → S02 (email → code → username) → S03 → S04 → S05 → S06 → S10. About 2 minutes, every step skippable.
+1. **First launch:** S01 → S02 (email + password → username) → S03 → S04 → S05 → S06 → S10. About 2 minutes, every step skippable.
 2. **Do a quest:** S10 → ticket → S11 → Start (sticky bar becomes Abandon / Mark complete; Feed shows the continue banner) → later S11 or S21 Active → Mark complete → S13 → stamp → S21.
 3. **Spin-off:** S11 → spin-off box or ⋯ → S18b (change ≥ 1 step, add photos, pick a cover) → Publish → original's author notified → original lists it under Spin-offs.
 4. **Post:** Feed/Explore FAB, long-press on the map, or Passport "Post another" → S18 → Publish → Passport Posted.
@@ -486,8 +490,8 @@ Format: **Layout (top→bottom) · Behavior · Data · Links.** Copy all text ex
 | Device | `expo-location`, `expo-image-picker`, `expo-image` (+ `expo-image-manipulator` to resize to 2048 px and strip EXIF), `expo-haptics`, `expo-linking` | Location, photos, maps links |
 | Server state | **TanStack Query** | Caching, optimistic updates, infinite lists |
 | Client state | **Zustand** | Filters, composer, onboarding answers |
-| Backend (data/auth/files) | **Supabase**: Postgres 15 + **pgvector** + **PostGIS**, Auth (**email OTP**), Storage, Row Level Security | One managed service for DB, login codes and photos; Postgres matches the owner's experience |
-| Email delivery | Supabase Auth with **custom SMTP via Resend** (the built-in sender is for testing only) | Reliable OTP emails |
+| Backend (data/auth/files) | **Supabase**: Postgres 15 + **pgvector** + **PostGIS**, Auth (**email + password**), Storage, Row Level Security | One managed service for DB, login codes and photos; Postgres matches the owner's experience |
+| Email delivery | Not needed for MVP (no confirmation or code emails). Later: custom SMTP via Resend for password reset | — |
 | ML/API service | **FastAPI** (Python 3.11) on **Render** | Feed ranking, explanations, safety checks, event→bandit updates, generation worker |
 | GPU generator | **Modal** batch jobs (LoRA model) + Claude API fallback | §12.4 |
 | Cache / rate limits | **Upstash Redis** | Feed cache, rate limits |
@@ -511,11 +515,12 @@ flowchart LR
 - **The app calls FastAPI** for the ML parts only: `GET /v1/feed`, `GET /v1/explain/{rec_id}`, `POST /v1/events`, `POST /v1/safety/check`, `POST /v1/onboarding`, `POST /v1/quests/publish` (server-side safety + embeddings + item vector, then insert with the service role).
 - FastAPI verifies the Supabase JWT (JWKS) on every request.
 
-### 9.3 Auth flow (email code + username)
-1. `signInWithOtp({ email, options: { shouldCreateUser: true } })`. In Supabase → Auth → Email Templates, set the "Magic Link"/OTP template to show `{{ .Token }}` (a 6-digit code) instead of a link.
-2. `verifyOtp({ email, token, type: 'email' })` returns a session (stored with `expo-secure-store`).
-3. If there's no `profiles` row: show the username step. Check availability with `select 1 from profiles where username = $1` (case-insensitive unique index), then insert the profile.
-4. Rate limits: Supabase Auth's OTP limits plus the app's 30-second resend timer.
+### 9.3 Auth flow (email + password + username)
+1. Create account: `supabase.auth.signUp({ email, password })`. **Confirm email is off** (hosted: Auth → Providers → Email → "Confirm email" off; local: `enable_confirmations = false`), so sign-up returns a session right away. Sessions are stored with `expo-secure-store`.
+2. Sign in: `signInWithPassword({ email, password })`.
+3. If there's no `profiles` row: show the username step. Check availability with the `username_available(name)` RPC (case-insensitive unique index), then insert the profile.
+4. Passwords: minimum 8 characters (`minimum_password_length` in Auth settings). Rate limits: Supabase Auth's built-in sign-in limits.
+5. Later (needs SMTP): password reset by email, and optionally turning email confirmation back on.
 
 ### 9.4 Photos
 Storage buckets `quest-photos` and `log-photos` (public read for published content, write only to `{auth.uid()}/…`). The client resizes (≤ 2048 px, JPEG 0.85, EXIF stripped) and uploads, then inserts rows. Maximum 6 per quest/log (enforced by trigger). `quests.cover_photo_id` points to the chosen cover.
@@ -801,7 +806,7 @@ E8–E9, ITERATIONS.md, README/SETUP/ATTRIBUTION, videos, self-assessment.
 |---|---|---|
 | GitHub | Create an account (have one); run `gh auth login` on your machine | `gh repo create sidequest --private`, commits, pushes, CI |
 | Supabase | Create **your own organization** (not Wrapt's) + project; copy the Project URL, anon key, service-role key, DB password. Or connect the Supabase MCP connector / `supabase login` | Migrations, RLS, buckets, seed data, enabling `vector` and `postgis`, auth settings via CLI/MCP |
-| Email (Resend) | Create an account and verify a sending domain you own (needed to email people other than yourself); create an SMTP key | Wire SMTP into Supabase Auth; edit the OTP template to `{{ .Token }}` |
+| Email (Resend) | Later, for password reset: create an account, verify a sending domain, create an SMTP key | Wire SMTP into Supabase Auth |
 | Expo | Install Expo Go (SDK 58) on your phone; Node ≥ 22.13 on your laptop; optionally an Expo account | `npx create-expo-app`, everything in `apps/mobile` |
 | Render | Create an account, connect the GitHub repo | `render.yaml` for API + cron worker |
 | Modal | Create an account (free credits); `modal token new` | Generator deploy script |
@@ -819,7 +824,7 @@ Secrets go in `.env` files (never committed); `.env.example` lists every variabl
 ### 15.1 Journeys (Detox or Maestro on device; Playwright on the web export)
 | ID | Journey | Must pass |
 |---|---|---|
-| J1 | New user: email → code → username → onboarding → feed | Feed shows tickets; back doesn't reach onboarding |
+| J1 | New user: email + password → username → onboarding → feed; sign out → sign back in | Feed shows tickets; back doesn't reach onboarding |
 | J2 | Ticket → detail → Start → Passport Active → Mark complete opens S13 directly → ✕ returns to S11 → complete → stamp → Done +1 | Exact routing |
 | J3 | Filters: pick Free + Close by + Solo → list filters; "Clear all" | Server honors the filters |
 | J4 | Make your own spin-off: change a step, add 2 photos, pick a cover → publish | Ticket stub shows the cover; original lists the spin-off; author notified |
@@ -853,7 +858,7 @@ iPhone + Android in Expo Go, plus web at 390 and 1280 widths. Feed scrolls at 60
 | Spin-offs | Parent link, ≥ 1 changed step, credit counted and notified |
 | Logs | Photos ≤ 6, replies, newest first only |
 | Privacy | All accounts private; requests/accept; non-followers see the lock on Done; no privacy section in Settings |
-| Auth | Email 6-digit code + unique username; custom SMTP configured |
+| Auth | Email + password sign-up/sign-in (no confirmation email) + unique username |
 | Photos | ≤ 6 per quest/log; cover drives the ticket stub; purple stub when there are none |
 | ML | §12 results files exist; §17 claims each have an evidence path |
 | Deploy | Runs in Expo Go SDK 58; web export live on Vercel |
