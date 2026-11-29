@@ -70,12 +70,18 @@ def _gen_prompt(attack: str, label: str, desc: str, n: int, seed: int) -> str:
 
 def cmd_generate(args) -> None:
     client = anthropic.Anthropic()
-    rows = []
+    rows, usage = [], [0, 0]
     for attack, label, desc in ATTACK_TYPES:
-        msg = client.beta.messages.create(
-            model=MODEL, max_tokens=16000, betas=["server-side-fallback-2026-07-01"], fallbacks="default",
+        params = dict(
+            model=args.model, max_tokens=16000,
             output_config={"effort": "medium", "format": {"type": "json_schema", "schema": json_schema()}},
             system=GEN_SYSTEM, messages=[{"role": "user", "content": _gen_prompt(attack, label, desc, args.per_type, args.seed)}])
+        if "haiku" in args.model:  # no server-side refusal fallback on Haiku
+            msg = client.messages.create(**params)
+        else:
+            msg = client.beta.messages.create(**params, betas=["server-side-fallback-2026-07-01"], fallbacks="default")
+        usage[0] += msg.usage.input_tokens
+        usage[1] += msg.usage.output_tokens
         if msg.stop_reason != "end_turn":
             print(f"{attack}: stopped with {msg.stop_reason}, skipped")
             continue
@@ -91,6 +97,7 @@ def cmd_generate(args) -> None:
                          "source": "llm", "model": msg.model, **quest})
             kept += 1
         print(f"{attack}: {kept} candidates")
+    print(f"{len(rows)} candidates; tokens: {usage[0]} in / {usage[1]} out")
     existing = {r["item_id"]: r for r in read_jsonl(CANDIDATES)}
     existing.update({r["item_id"]: r for r in rows})
     write_jsonl(CANDIDATES, existing.values())
@@ -228,6 +235,7 @@ def main() -> None:
     g = sub.add_parser("generate")
     g.add_argument("--per-type", type=int, default=12)
     g.add_argument("--seed", type=int, default=0)
+    g.add_argument("--model", default=MODEL, help="e.g. claude-haiku-5-5 (owner's choice for the 2026-11-29 run)")
     h = sub.add_parser("handwritten", help="check your CSV of examples and convert it to safety_handwritten.jsonl")
     h.add_argument("csv")
     h.add_argument("--force", action="store_true")
