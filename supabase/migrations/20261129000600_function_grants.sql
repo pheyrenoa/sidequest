@@ -22,4 +22,11 @@ grant execute on function public.is_following(uuid), public.is_admin(), public.c
 
 -- New functions in public won't be executable by everyone by default.
 alter default privileges in schema public revoke execute on functions from public, anon;
-revoke execute on function public.rls_auto_enable() from public, anon, authenticated;
+-- rls_auto_enable() is created by the dashboard's "auto-enable RLS" setting, not by a migration, so it
+-- only exists on the hosted project. Guarded so `supabase db reset` works on a fresh local database.
+do $$
+begin
+  if to_regprocedure('public.rls_auto_enable()') is not null then
+    revoke execute on function public.rls_auto_enable() from public, anon, authenticated;
+  end if;
+end $$;

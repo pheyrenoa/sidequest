@@ -1,0 +1,10 @@
+# AI-assisted: Claude Code; reviewed/modified by Phey.
+# Hand-curated "local favorite" places (D1 manual source; blueprint target ~100). Real Durham places only.
+# Coordinates were cross-checked against the scraped OSM / City of Durham records. Add new favorites below.
+slug,name,category,lat,lng,address,description
+american-tobacco-trail,American Tobacco Trail,outdoors_trails,35.99150,-78.90350,Blackwell St & Morehead Ave,"Downtown trailhead of the 22-mile rail-trail by the American Tobacco campus; paved, shady, flat"
+golden-belt-arts,Golden Belt Arts,art_murals,35.99116,-78.88968,807 E Main St,"Converted textile mill (Golden Belt Manufacturing) with working artist studios and galleries"
+brightleaf-square,Brightleaf Square,history,35.99998,-78.91019,905 W Main St,"Restored Watts & Yuille tobacco warehouses with shops, restaurants and historic plaques"
+duke-gardens,Duke Gardens,outdoors_trails,36.00256,-78.93326,420 Anderson St,"Sarah P. Duke Gardens: 55 acres of terraces, ponds and an Asiatic arboretum; free entry"
+ninth-street,Ninth Street,thrift_shopping,36.00950,-78.92220,Ninth St,"Walkable strip of thrift, record and book shops (The Regulator) near Duke East Campus"
+west-point-on-the-eno,West Point on the Eno,outdoors_trails,36.07122,-78.92084,5101 N Roxboro St,"City park on the Eno River with a restored mill, trails and river rocks"

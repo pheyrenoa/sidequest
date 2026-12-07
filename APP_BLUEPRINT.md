@@ -24,12 +24,12 @@
 | C6 | **Three tabs: Feed · Explore · Passport.** "Post a quest" is a floating button on Feed and Explore. |
 | C7 | **Spin-offs:** any quest can be remixed via "Make your own spin-off". The spin-off links to the original ("↳ Spin-off of …"), and the original's author gets credit ("spin-offs inspired"). |
 | C8 | **Quest logs** (not "reviews"): rating + text + up to 6 photos, sorted **newest first only**, with threaded replies. |
-| C9 | **All accounts are private, with no public option.** Following requires an accepted **follow request**. Posted quests are public, but a user's completed quests and activity are visible only to accepted followers. Settings has **no privacy section**. |
-| C10 | Social: profiles with Follow/Request, follower/following counts, a **Find people** tab, people search, "people you follow did this" on quests, and follow-request notifications. |
+| C9 | **All accounts are public** (owner decision 2026-11-29, replaces private accounts). Anyone signed in can see a user's profile, posted and completed quests, followers and following. **Following is instant** (no request/accept). The only private thing is a quest log whose author turned off "Show my log on the quest page". Settings has **no privacy section**. |
+| C10 | Social: profiles with a Follow button, follower/following counts, a **Find people** tab, people search, "people you follow did this" on quests, and new-follower notifications. |
 | C11 | Quest photos: up to **6 per quest**. The creator picks a **cover**, which fills the ticket stub. Quests without photos show a **purple stub**. |
 | C12 | Price tiers: **Free**, **Budget-friendly (under $20 per person)**, **Splurge**. |
 | C13 | Feed filters (icon-only chips, multi-select dropdowns): **Time**, **Price**, **Distance** (Close by ≤ 30-min walk · Venture out 1+ mi · Anywhere), **Who** (Solo · With friends). No indoor/outdoor filter. |
-| C14 | Sign-up uses an **emailed 6-digit code** (Supabase Auth OTP), then **pick a username**. No passwords and no guest mode. |
+| C14 | **Email + password** (owner decision 2026-11-29, replaces the emailed 6-digit code): create an account with email and a password, then **pick a username**; sign in with the same email and password. No confirmation email for now, no guest mode. |
 | C15 | Platform: **Expo SDK 58**, run on the owner's phone with **Expo Go**. A **web export** of the same code is deployed for graders (rubric "web app" item). |
 | C16 | Backend: **Supabase** (Postgres + pgvector, Auth, Storage) plus a **FastAPI** ML service. Version control on **GitHub**. |
 
@@ -58,7 +58,7 @@ One goal: **"Get the right sidequest to the right person in Durham, safely."** T
 - Personalized ranking with honest "Why this quest?" reasons.
 - A catalog that grows itself: new places become new quests automatically, without copying existing ones.
 - Remix culture: spin-offs credit the original.
-- Safety by design: no leaderboards or dares, private accounts, and a safety screen on every post and AI quest.
+- Safety by design: no leaderboards or dares, no real-time location sharing, and a safety screen on every post and AI quest.
 
 **Usage.** 2–4×/week, one-handed: pick a quest in 1–3 minutes, do it offline, log it in about 30 seconds.
 
@@ -77,21 +77,21 @@ One goal: **"Get the right sidequest to the right person in Durham, safely."** T
 ### 2.2 Testable requirements
 | ID | Requirement |
 |---|---|
-| R1 | Email → code → username → onboarding → feed in ≤ 2 minutes; onboarding steps are skippable. |
+| R1 | Email + password → username → onboarding → feed in ≤ 2 minutes; onboarding steps are skippable. |
 | R2 | The feed is personalized (two people see different orders) and honors multi-select Time/Price/Distance/Who filters server-side. |
 | R3 | Every feed quest has "Why?" with ≥ 2 faithful reasons. |
 | R4 | Save, start, abandon, and complete are optimistic and logged as recommender events. |
 | R5 | Completion requires stars; the log text and up to 6 photos are optional; no verification. |
 | R6 | Quest pages show Where (pin · place · miles + tappable map) or the Anywhere note, then steps, photos carousel, spin-offs (max 3 + "See all N"), and quest logs (max 3 + "See all N"). |
 | R7 | Spin-offs keep a `parent_quest_id`, show "↳ Spin-off of …", must change at least one step, and increment the original author's "spin-offs inspired". |
-| R8 | All accounts are private. Follow = request → accept. A non-follower viewing a profile sees posted quests but a lock on completed quests. |
+| R8 | All accounts are public. Follow is instant (one tap, undo by unfollowing). Any signed-in user can see a profile's posted and completed quests. |
 | R9 | Auto-generation publishes ≤ 2 grounded, novel, safe quests per new place within 24 h (§12.4). |
 | R10 | Production hardening: rate limits, caching, monitoring, structured logs, fallbacks (§9.7). |
 
 ### 2.3 Feature list (MVP = everything in the mockup)
 | ID | Feature | Mockup file(s) | Backend |
 |---|---|---|---|
-| F1 | Email OTP sign-in + username | `SignIn` | Supabase Auth + `profiles` |
+| F1 | Email + password sign-up/sign-in + username | `SignIn` | Supabase Auth + `profiles` |
 | F2 | Onboarding: interests, constraints, location permission, 8-card calibration | `Interests`, `Constraints`, `DistrictPick` (location screen; legacy filename), `Calibrate` | `preferences`, ML `/v1/onboarding` |
 | F3 | Personalized feed + icon filters + search bar + continue banner | `Feed` | ML `/v1/feed` |
 | F4 | Search (Quests / People) | `Search` | Postgres FTS + pgvector; `profiles` |
@@ -104,8 +104,8 @@ One goal: **"Get the right sidequest to the right person in Durham, safely."** T
 | F11 | Quest logs list with threaded replies | `Reviews` (legacy filename) | `logs`, `log_replies` |
 | F12 | Report | `Report` | `reports` |
 | F13 | Passport: stats, recent quests, Active/Saved/Done/Posted | `Passport` | views over `user_quests`, `quests` |
-| F14 | Followers / Following / Find people + requests | `Followers` | `follows`, `follow_requests` |
-| F15 | Public profile (private-account rules) | `Profile` | RLS-guarded queries |
+| F14 | Followers / Following / Find people | `Followers` | `follows` |
+| F15 | Public profile | `Profile` | RLS-guarded queries |
 | F16 | Notifications | `Notifications` | `notifications` |
 | F17 | Settings (Account, Notifications, Appearance, About, Delete) | `Settings` | `profiles`, `notification_prefs` |
 | F18 | Edit preferences + recalibrate | `EditPrefs` | `preferences` |
@@ -123,7 +123,7 @@ One goal: **"Get the right sidequest to the right person in Durham, safely."** T
 | ID | Screen | Mockup file | Presentation | Route (Expo Router) |
 |---|---|---|---|---|
 | S01 | Landing | `Main.dc.html` | Full screen | `/(auth)/index` |
-| S02 | Sign in: email → code → username | `SignIn.dc.html` | Full screen, 3 steps | `/(auth)/sign-in` |
+| S02 | Sign in / create account: email + password → username | `SignIn.dc.html` | Full screen, 3 steps | `/(auth)/sign-in` |
 | S03 | Interests | `Interests.dc.html` | Onboarding 1/4 | `/(onboarding)/interests` |
 | S04 | Constraints | `Constraints.dc.html` | Onboarding 2/4 | `/(onboarding)/constraints` |
 | S05 | Location permission | `DistrictPick.dc.html` | Onboarding 3/4 | `/(onboarding)/location` |
@@ -285,15 +285,25 @@ Contrast: white on `primary` ≈ 9.6:1; `primary` on `sun` ≈ 7.8:1; `ink2` on 
 
 Format: **Layout (top→bottom) · Behavior · Data · Links.** Copy all text exactly as in the mockup.
 
+> **Mockup content is placeholder data (owner rule, 2026-11-29).** Names (Maya, Dee, Jordan…), quests, counts,
+> ratings, dates and notification examples in the mockup only show the *layout and format* (e.g. how a notification
+> or the "★ 4.6 · @user" ticket footer looks). The app shows each user's real data: their own name, follows,
+> followers, quests and notifications. Never seed or hard-code the mockup's people, quests or notifications.
+> Fixed UI copy (button labels, headings, empty states) is still copied exactly.
+
 ### S01 Landing — `Main`
 - **Layout:** logo row (28 px `primary` rounded square with a small rotated `sun` diamond, then "Sidequest" Fraunces 24 `primary`). Hero: two overlapping QuestTickets rotated −5° and +3° (Thrift outfit, Bull City Mural Hunt). Headline "Your free hour, turned into a small adventure." (Display 32). Body "Personal, local, safe quests around Durham. Post your own, or spin off someone else's." Bottom: primary "Get started" and text link "I already have an account".
 - **Links:** both → S02. No guest option.
 
-### S02 Sign in — `SignIn` (3 steps in one screen)
-1. **Email:** "Sign in or create an account", "We'll email you a 6-digit code. No password.", Email input, primary "Send code".
-2. **Code:** "Enter your code", "Sent to {email}. It expires in 10 minutes.", six 46×56 boxes (Space Mono 22; focused box white with 2 px `primary` border), primary "Verify", "Change email" link + "Resend in 30s".
-3. **Username** (new users only): "Pick a username", "This is how people find and request to follow you. Your account is private." An `@` prefixed input with live validation (3–20 chars `[a-z0-9_.]`). Message below: green "@x is available" or red "is taken" / format hint, with a matching border color. "Display name" input. Primary "Continue" (disabled at 45% opacity while invalid).
-- **Behavior:** `supabase.auth.signInWithOtp({ email })` → `verifyOtp({ email, token, type: 'email' })`. Existing users skip step 3 and go to Feed. Back arrow steps backward. Footer: Terms/Privacy line.
+### S02 Sign in — `SignIn` (2 steps in one screen)
+> Owner decision (2026-11-29): email + password instead of the mockup's emailed code. Reuse the mockup's input, button,
+> heading and spacing styles exactly; the code-entry boxes, "Change email" and "Resend" are not used.
+1. **Email + password:** segmented control **Sign in | Create account** (§4.5 style). Email input, Password input with a
+   "Show" toggle (min 8 characters; on Create account a hint line under it). Primary "Sign in" / "Create account"
+   (45% opacity until the fields are valid). Errors appear under the field in `danger` ("Wrong email or password",
+   "An account with this email already exists").
+2. **Username** (new accounts only): "Pick a username", "This is how people find and follow you." An `@` prefixed input with live validation (3–20 chars `[a-z0-9_.]`). Message below: green "@x is available" or red "is taken" / format hint, with a matching border color. "Display name" input. Primary "Continue" (disabled at 45% opacity while invalid).
+- **Behavior:** Create account → `supabase.auth.signUp({ email, password })` → step 2. Sign in → `signInWithPassword({ email, password })` → Feed (or step 2 if the user never picked a username). Back arrow steps backward. Footer: Terms/Privacy line. No "Forgot password" yet: it needs outgoing email (add with SMTP later).
 
 ### S03 Interests — `Interests`
 - 4-segment progress bar (1 filled `primary`), back arrow, "Skip" (→ Feed). "STEP 1 OF 4" (mono), "What sounds fun?", "Pick at least 3. This seeds your feed."
@@ -333,7 +343,7 @@ Format: **Layout (top→bottom) · Behavior · Data · Links.** Copy all text ex
 - Top: search field (focused, 2 px `primary` border) + "Cancel" → Feed. Segmented **Quests | People**.
 - Empty query: "Recent" rows (clock icon) and "Try" chips.
 - Quests: "{n} quests for '{q}'" + QuestTickets. No results: card "Nothing for '{q}' yet" + "Post a quest".
-- People: rows (44 px avatar, name, @username · context) with a button: **Request** (`primary`) / **Requested** / **Following** (outlined) → toggles a follow request. Row → S22.
+- People: rows (44 px avatar, name, @username · context) with a button: **Follow** (`primary`) / **Following** (outlined) → follows or unfollows instantly. Row → S22.
 
 ### S12 Why this quest? — `Why`
 - Sheet over a dimmed feed. "Why this quest?" + quest name, then 4 reason rows (38 px `tint` icon tile + sentence with bold keywords): interests matched · fits usual time/price · "**3 people you follow** did this" · "Somewhere new: you haven't done a quest near **Golden Belt Arts**". "How recommendations work →" (→ S28). Buttons: "Show fewer like this" (secondary, logs a dismiss) and "Got it" (primary).
@@ -406,31 +416,31 @@ Format: **Layout (top→bottom) · Behavior · Data · Links.** Copy all text ex
 
 ### S21b Followers / Following / Find people — `Followers`
 - Title "@maya_explores". Segmented **128 Followers | 96 Following | Find people**.
-- Followers: "FOLLOW REQUESTS · 2" rows with "Accept" (primary) and "✕" (decline), then "FOLLOWERS" rows with "Request back" / "Following".
+- Followers: "FOLLOWERS" rows with "Follow back" (`primary`) / "Following" (outlined). No requests section.
 - Following: rows with "Following" (tap to unfollow).
-- Find people: a search field "Search by name or @username" (live filter) + "PEOPLE YOU MAY KNOW" rows with "Request" / "Requested".
-- Footer note with a lock icon: "Every Sidequest account is private. People only see your activity after you accept their request."
+- Find people: a search field "Search by name or @username" (live filter) + "PEOPLE YOU MAY KNOW" rows with "Follow" / "Following".
+- No privacy footer note (accounts are public).
 
 ### S22 Profile — `Profile`
 - Back, ⋯ (report/block). 72 px avatar, name, @username, bio. A 4-column stat row: followers · following · quests done · **spin-offs inspired** (that tile is `tint`).
-- Buttons: **Following** / **Request to follow** / **Requested** (state machine) + "Share". "Followed by **Jordan**, **Priya** and 3 others you follow".
-- Sticky segmented **Posted N | Done N**. Posted = QuestTickets (always visible; quests are public). Done = QuestTickets **only if following**, otherwise a lock card: "This account is private" / "…posted quests are public, but what they've done is only visible to approved followers."
+- Buttons: **Follow** / **Following** (tap to unfollow) + "Share". "Followed by **{name}**, **{name}** and N others you follow" (names come from real follows).
+- Sticky segmented **Posted N | Done N**. Both tabs show QuestTickets to everyone (no lock card).
 
 ### S24 Notifications — `Notifications`
 - "Mark all read". Groups TODAY / EARLIER (mono labels). Types (exact copy):
-  - "**Sam Ortiz** requested to follow you" + Accept/Decline (→ "Accepted · Sam can now see your activity")
+  - "**{name}** started following you" + Follow back (or "Following")
   - "**Jordan Kim** made a spin-off of your quest **…**" (you got credit)
   - "**Dee Johnson**, who you follow, posted a quest: **…**"
   - "**Priya Shah** reviewed your quest **…** ★★★★★"
   - "**2 new quests** near Brightleaf Square, a spot you posted" (AI-made)
   - "Still on **…**?" + Complete / View quest
-  - "**Leo Park** accepted your follow request"
+
   - "Your quest **…** was approved and is live"
   - "**6 new quests** within a mile of you this week" (weekly digest)
 - Unread rows show the `dot`.
 
 ### S25 Settings — `Settings`
-- Groups: **ACCOUNT** (Email · Interests & preferences → S26 · Sign out → S01), **NOTIFICATIONS** switches (Follow requests · Spin-offs of my quests · Reviews on my quests · Weekly digest; on = `primary` track + white knob), **APPEARANCE** segmented (System / Light / Dark), **ABOUT** (How Sidequest works → S28 · Data sources & licenses · Version), and an outlined `danger` "Delete account". **No privacy section.**
+- Groups: **ACCOUNT** (Email · Interests & preferences → S26 · Sign out → S01), **NOTIFICATIONS** switches (New followers · Spin-offs of my quests · Reviews on my quests · Weekly digest; on = `primary` track + white knob), **APPEARANCE** segmented (System / Light / Dark), **ABOUT** (How Sidequest works → S28 · Data sources & licenses · Version), and an outlined `danger` "Delete account". **No privacy section.**
 
 ### S26 Edit preferences — `EditPrefs`
 - Interests chips (same 12) · Usual time · Price · "Measure distances from: My current location · Change" · card "Recalibrate · Redo the 8-card gut check" → S06 · sticky "Save" → S25.
@@ -447,11 +457,11 @@ Format: **Layout (top→bottom) · Behavior · Data · Links.** Copy all text ex
 ---
 
 ## 6. Key journeys
-1. **First launch:** S01 → S02 (email → code → username) → S03 → S04 → S05 → S06 → S10. About 2 minutes, every step skippable.
+1. **First launch:** S01 → S02 (email + password → username) → S03 → S04 → S05 → S06 → S10. About 2 minutes, every step skippable.
 2. **Do a quest:** S10 → ticket → S11 → Start (sticky bar becomes Abandon / Mark complete; Feed shows the continue banner) → later S11 or S21 Active → Mark complete → S13 → stamp → S21.
 3. **Spin-off:** S11 → spin-off box or ⋯ → S18b (change ≥ 1 step, add photos, pick a cover) → Publish → original's author notified → original lists it under Spin-offs.
 4. **Post:** Feed/Explore FAB, long-press on the map, or Passport "Post another" → S18 → Publish → Passport Posted.
-5. **Social:** S16 People or S21b Find people → Request → the other user accepts in S24/S21b → their Done tab unlocks on S22.
+5. **Social:** S16 People or S21b Find people → Follow (instant) → their activity shows on S22 and in "people you follow did this"; they get a new-follower notification.
 6. **Logs:** S11 "See all N quest logs" → S23 → Reply → thread.
 7. **Auto-generation (system):** new place → worker → AI quest appears with "AI-made"/"New" badges in Feed/Explore; logged in S28/S30.
 
@@ -486,8 +496,8 @@ Format: **Layout (top→bottom) · Behavior · Data · Links.** Copy all text ex
 | Device | `expo-location`, `expo-image-picker`, `expo-image` (+ `expo-image-manipulator` to resize to 2048 px and strip EXIF), `expo-haptics`, `expo-linking` | Location, photos, maps links |
 | Server state | **TanStack Query** | Caching, optimistic updates, infinite lists |
 | Client state | **Zustand** | Filters, composer, onboarding answers |
-| Backend (data/auth/files) | **Supabase**: Postgres 15 + **pgvector** + **PostGIS**, Auth (**email OTP**), Storage, Row Level Security | One managed service for DB, login codes and photos; Postgres matches the owner's experience |
-| Email delivery | Supabase Auth with **custom SMTP via Resend** (the built-in sender is for testing only) | Reliable OTP emails |
+| Backend (data/auth/files) | **Supabase**: Postgres 15 + **pgvector** + **PostGIS**, Auth (**email + password**), Storage, Row Level Security | One managed service for DB, login codes and photos; Postgres matches the owner's experience |
+| Email delivery | Not needed for MVP (no confirmation or code emails). Later: custom SMTP via Resend for password reset | — |
 | ML/API service | **FastAPI** (Python 3.11) on **Render** | Feed ranking, explanations, safety checks, event→bandit updates, generation worker |
 | GPU generator | **Modal** batch jobs (LoRA model) + Claude API fallback | §12.4 |
 | Cache / rate limits | **Upstash Redis** | Feed cache, rate limits |
@@ -511,11 +521,12 @@ flowchart LR
 - **The app calls FastAPI** for the ML parts only: `GET /v1/feed`, `GET /v1/explain/{rec_id}`, `POST /v1/events`, `POST /v1/safety/check`, `POST /v1/onboarding`, `POST /v1/quests/publish` (server-side safety + embeddings + item vector, then insert with the service role).
 - FastAPI verifies the Supabase JWT (JWKS) on every request.
 
-### 9.3 Auth flow (email code + username)
-1. `signInWithOtp({ email, options: { shouldCreateUser: true } })`. In Supabase → Auth → Email Templates, set the "Magic Link"/OTP template to show `{{ .Token }}` (a 6-digit code) instead of a link.
-2. `verifyOtp({ email, token, type: 'email' })` returns a session (stored with `expo-secure-store`).
-3. If there's no `profiles` row: show the username step. Check availability with `select 1 from profiles where username = $1` (case-insensitive unique index), then insert the profile.
-4. Rate limits: Supabase Auth's OTP limits plus the app's 30-second resend timer.
+### 9.3 Auth flow (email + password + username)
+1. Create account: `supabase.auth.signUp({ email, password })`. **Confirm email is off** (hosted: Auth → Providers → Email → "Confirm email" off; local: `enable_confirmations = false`), so sign-up returns a session right away. Sessions are stored with `expo-secure-store`.
+2. Sign in: `signInWithPassword({ email, password })`.
+3. If there's no `profiles` row: show the username step. Check availability with the `username_available(name)` RPC (case-insensitive unique index), then insert the profile.
+4. Passwords: minimum 8 characters (`minimum_password_length` in Auth settings). Rate limits: Supabase Auth's built-in sign-in limits.
+5. Later (needs SMTP): password reset by email, and optionally turning email confirmation back on.
 
 ### 9.4 Photos
 Storage buckets `quest-photos` and `log-photos` (public read for published content, write only to `{auth.uid()}/…`). The client resizes (≤ 2048 px, JPEG 0.85, EXIF stripped) and uploads, then inserts rows. Maximum 6 per quest/log (enforced by trigger). `quests.cover_photo_id` points to the chosen cover.
@@ -532,7 +543,7 @@ RLS on every table (§10.3). The service role key lives **only** in FastAPI/work
 | Rate limiting | Upstash sliding window: 60 req/min/user API; publish 10/day; safety check 30/min; events 120/min | `api/app/core/ratelimit.py` + 429 test |
 | Caching | Feed pages cached per user + filter hash for 5 min; invalidated on save/dismiss/prefs change | hit-rate panel in `docs/results/production.md` |
 | Monitoring | Sentry; `/metrics` histograms (`feed_latency`, `generation_job_duration`, `safety_block_total`, `fallback_total`) | screenshots |
-| Error handling | Typed error envelope; worker retries + fallback model + dead-letter; safety fails closed | tests + logs |
+| Error handling | Typed error envelope; worker retries + fallback model + dead-letter; safety fails closed; feed falls back to `quality_blend` order if ranking fails | tests + logs |
 | Logging | Structured JSON with `request_id`, hashed user id, model version | sample |
 | Latency | Feed p95 < 300 ms cached / < 800 ms uncached | `locust` report |
 
@@ -545,38 +556,38 @@ All `id`s are `uuid default gen_random_uuid()` unless noted. Timestamps are `tim
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `profiles` | `id` (= `auth.users.id`), `username citext unique` (3–20, `[a-z0-9_.]`), `display_name`, `avatar_path`, `bio`, `is_admin bool`, `created_at` | **Every account is private** (no flag) |
-| `preferences` | `user_id` PK, `interests text[]`, `time_pref`, `price_pref` (free/budget/splurge), `mobility`, `group_pref`, `calibration jsonb`, `user_vector vector(64)`, `distance_origin geography(point)` | |
+| `profiles` | `id` (= `auth.users.id`), `username citext unique` (3–20, `[a-z0-9_.]`), `display_name`, `avatar_path`, `bio`, `is_admin bool`, `created_at` | **Every account is public** (no flag) |
+| `preferences` | `user_id` PK, `interests text[]`, `time_pref`, `price_pref` (free/budget/splurge), `mobility`, `group_pref`, `calibration jsonb`, `user_vector vector(32)`, `distance_origin geography(point)` | |
 | `places` | `name`, `category`, `geog geography(point)`, `address`, `source` (osm/durham_open_data/duke_events/user/manual), `source_ref unique`, `description`, `embedding vector(384)`, `tsv tsvector` | No district |
-| `quests` | `title` (5–60), `hook` (10–140), `steps jsonb` (1–5 strings), `anywhere bool`, `place_id` (null iff anywhere), `est_minutes` (15–240), `price_tier` (free/budget/splurge), `setting` (indoor/outdoor/either), `group_size` (solo/friends/any), `tags text[]`, `needs text[]` (Anywhere "What you need"), `source` (user/ai/catalog), `author_id`, `parent_quest_id` (spin-off of), `changed_steps int[]`, `cover_photo_id`, `status` (draft/in_review/published/hidden/removed), `safety_label`, `xp`, `avg_rating`, `log_count`, `spinoff_count`, `gen_reason`, `generation_job_id`, `embedding vector(384)`, `item_vector vector(64)`, `tsv`, `serial_no int` (ticket "No.0388", sequence) | Spin-off requires ≥ 1 changed step (trigger) |
+| `quests` | `title` (5–60), `hook` (10–140), `steps jsonb` (1–5 strings), `anywhere bool`, `place_id` (null iff anywhere), `est_minutes` (15–240), `price_tier` (free/budget/splurge), `setting` (indoor/outdoor/either), `group_size` (solo/friends/any), `tags text[]`, `needs text[]` (Anywhere "What you need"), `source` (user/ai/catalog), `author_id`, `parent_quest_id` (spin-off of), `changed_steps int[]`, `cover_photo_id`, `status` (draft/in_review/published/hidden/removed), `safety_label`, `xp`, `avg_rating`, `log_count`, `quality_score` (judge 1–5), `quality_model`, `quality_blend` (generated: judge blended with ratings, §12.2), `spinoff_count`, `gen_reason`, `generation_job_id`, `embedding vector(384)`, `item_vector vector(32)`, `category` (one of the 12; added 2026-12-07), `tsv`, `serial_no int` (ticket "No.0388", sequence) | Spin-off requires ≥ 1 changed step (trigger) |
 | `quest_photos` | `quest_id`, `storage_path`, `position smallint` (0–5) | Max 6 (trigger) |
 | `user_quests` | PK (`user_id`,`quest_id`), `status` (saved/active/completed/dismissed), `started_at`, `completed_at`, `times_completed` | |
 | `logs` | `quest_id`, `user_id`, `rating smallint 1–5`, `body ≤ 1000`, `show_on_quest bool`, `created_at` | Sorted newest first |
 | `log_photos` | `log_id`, `storage_path`, `position` | Max 6 |
 | `log_replies` | `log_id`, `user_id`, `body ≤ 500`, `created_at` | Flat thread per log |
-| `follow_requests` | PK (`requester_id`,`target_id`), `status` (pending/accepted/declined), `created_at` | Accept → insert into `follows` |
+
 | `follows` | PK (`follower_id`,`followee_id`), `created_at` | |
-| `notifications` | `user_id`, `type` (follow_request/request_accepted/spinoff_of_yours/followee_posted/log_on_yours/new_near_your_spot/quest_approved/still_on_quest/digest), `payload jsonb`, `read_at` | |
-| `notification_prefs` | `user_id` PK, `follow_requests`, `spinoffs`, `logs`, `digest` (bools) | Settings switches |
+| `notifications` | `user_id`, `type` (new_follower/spinoff_of_yours/followee_posted/log_on_yours/new_near_your_spot/quest_approved/still_on_quest/digest), `payload jsonb`, `read_at` | |
+| `notification_prefs` | `user_id` PK, `new_followers`, `spinoffs`, `logs`, `digest` (bools) | Settings switches |
 | `events` | `user_id`, `quest_id`, `type` (impression/open/save/unsave/dismiss/accept/abandon/complete/rate), `value`, `rec_id`, `position`, `context jsonb`, `idempotency_key unique` | Recommender log |
 | `recommendations`, `bandit_state`, `generation_jobs`, `generation_runs`, `safety_verdicts`, `reports` | as in §12 | |
 
 Derived views: `profile_stats` (quests done, XP, spin-offs inspired = count of published quests whose `parent_quest_id` belongs to the user's quests), `quest_social` (followees who completed a quest, for "people you follow did this").
 
 ### 10.2 Key triggers / functions
-- `on_follow_request_accepted` → insert into `follows` + `notifications(request_accepted)`.
+- `on_follow_insert` → `notifications(new_follower)` for the followed user.
 - `on_quest_published` (spin-off) → increment the parent's `spinoff_count`, notify the parent's author.
 - `on_log_insert` → update `avg_rating` / `log_count`, notify the quest author.
 - `enforce_photo_limit` (6), `enforce_spinoff_change` (≥ 1 changed step), `assign_serial_no`.
 - RPC `quests_in_bbox(min_lng, min_lat, max_lng, max_lat)` for Explore; `search_quests(q)` (FTS + vector hybrid); `search_people(q)`.
 
-### 10.3 Row Level Security (private accounts)
+### 10.3 Row Level Security (public accounts)
 - `profiles`: any signed-in user can read `id, username, display_name, avatar_path, bio` (needed for search and Find people). Only the owner can update.
 - `quests` + `quest_photos`: everyone signed in reads `status='published'`; the author reads their own drafts/in_review; inserts go through FastAPI publish (service role) so safety always runs.
 - `user_quests`: the owner reads/writes. **Followers** read rows with `status='completed'` (for the Done tab and "people you follow did this"): `exists (select 1 from follows where follower_id = auth.uid() and followee_id = user_quests.user_id)`.
 - `logs`, `log_photos`, `log_replies`: readable by everyone signed in when `show_on_quest = true`; the author can always read; insert as self only.
-- `follow_requests`: requester and target can read; the requester inserts; the target updates status.
-- `follows`: both parties can read; inserted only by the accept trigger; either side can delete (unfollow / remove follower).
+
+- `follows`: everyone signed in can read; a user inserts only rows where they are the follower; either side can delete (unfollow / remove follower).
 - `notifications`, `preferences`, `notification_prefs`, `events`: owner only.
 
 ### 10.4 FastAPI endpoints (ML side)
@@ -587,7 +598,7 @@ Derived views: `profile_stats` (quests done, XP, spin-offs inspired = count of p
 | POST | `/v1/events` | Batched events; updates `bandit_state` |
 | POST | `/v1/onboarding` | Preferences + calibration → `user_vector` |
 | POST | `/v1/safety/check` | Live safety chip |
-| POST | `/v1/quests/publish` | Validate, safety, embed, item vector, insert (handles spin-offs) |
+| POST | `/v1/quests/publish` | Validate, safety, quality judge (`quality_score`), embed, item vector, insert (handles spin-offs) |
 | GET | `/v1/fresh` | "Fresh this week" for S28 |
 | POST | `/internal/generation/enqueue` | Cron + admin "Run now" |
 | GET | `/health`, `/metrics` | Ops |
@@ -608,7 +619,7 @@ Derived views: `profile_stats` (quests done, XP, spin-offs inspired = count of p
 | `SpinoffBox`, `SpinoffRow` | Detail | |
 | `LogCard`, `LogThread`, `ReplyComposer` | Detail, Reviews | |
 | `SocialProofRow` | Detail | Overlapping avatars |
-| `PersonRow` + `FollowButton` (Request/Requested/Following/Request back/Accept) | Search, Followers, Notifications | |
+| `PersonRow` + `FollowButton` (Follow/Following/Follow back) | Search, Followers, Notifications | |
 | `Segmented`, `ChipGroup`, `StarRating`, `Toast`, `Sheet`, `EmptyState`, `ProgressSegments` | many | |
 
 ### 11.2 Repo (GitHub monorepo)
@@ -664,18 +675,32 @@ sidequest/
 **Baselines** (`models/baselines.py`): Random; Popularity (by positive count); Content-only (cosine similarity between the user's mean history embedding and the item text embedding).
 
 **Two-tower model** (`models/two_tower.py`, custom PyTorch; designed by the owner)
-- *Item tower:* `[text_emb(384, frozen) ‖ category_emb(12→16) ‖ cost(4→4) ‖ setting(3→4) ‖ group(4→4) ‖ minutes_bucket(6→4) ‖ effort(3→4)] → Linear(420,256) → LayerNorm → GELU → Dropout(0.2) → Linear(256,64) → L2-normalize`.
-- *User tower:* `[interest/category distribution(12) ‖ budget dist(4) ‖ mobility(4) ‖ group(4) ‖ time(4) ‖ mean history item text_emb(384) ‖ mean history item_vector(64, stop-grad)] → MLP(…→256→64) with LayerNorm + Dropout → L2-normalize`.
+- *Item tower:* `[text_emb(384, frozen) ‖ category_emb(12→16) ‖ cost(4→4) ‖ setting(3→4) ‖ group(4→4) ‖ minutes_bucket(6→4) ‖ effort(3→4)] → Linear(420,256) → LayerNorm → GELU → Dropout(0.2) → Linear(256,d) → L2-normalize`, d = 32 after E3 (was planned as 64).
+- *User tower:* `[interest/category distribution(12) ‖ budget dist(4) ‖ mobility(4) ‖ group(4) ‖ time(4) ‖ mean history item text_emb(384) ‖ mean history item_vector(d, stop-grad)] → MLP(…→256→d) with LayerNorm + Dropout → L2-normalize`.
 - *Loss:* in-batch sampled softmax with temperature τ (learned or tuned) + logQ popularity correction. Ablation alternative: BPR with 1 sampled negative.
 - *Training:* AdamW (weight decay 1e-4), cosine LR schedule with 5% warm-up, batch 1024, early stopping on val Recall@20 (patience 3), gradient clipping at 1.0, mixed precision on GPU. Log curves to W&B.
 - *Tuning:* a grid of ≥ 6 configs over {embedding dim 32/64/128} × {τ 0.05/0.1} × {dropout 0.1/0.3}, plus an optimizer comparison (AdamW vs Adam vs SGD+momentum) as a secondary table.
 - *Serving:* item_vectors are precomputed and stored in `quests.item_vector`; user_vector is computed on the fly from preferences + history (< 5 ms); top-200 retrieval via pgvector inner product, filtered by the hard filters.
 
 **Contextual re-ranker: LinUCB** (`bandit/linucb.py`)
-- Context per (user, quest), d = 16: `[two-tower score, category one-hot collapsed to 8 groups, cost, effort, est_minutes norm, distance norm, hour-of-day sin/cos, is_weekend]`.
+- Context per (user, quest), d = 18: `[two-tower score, quality q̃ (below), category one-hot collapsed to 8 groups, cost, effort, est_minutes norm, distance norm, hour-of-day sin/cos, is_weekend, crowd]`.
+- **Crowd feature** (added after E4, see ITERATIONS.md #1): `crowd = clip((r − g)/g, −1, 1)` with `r = (accepts + 20g)/(impressions + 20)` per quest over all users and `g` the global accept rate, from `quest_events` (computed by the API, cached). A new user's θ starts at `e_tt + 0.5·e_crowd` so they get the crowd signal before any feedback; it stays learnable per user.
 - Reward: complete = 1.0 (+0.1 × (rating − 3)); accept/save = 0.6; dismiss = 0; impression with no action after ≥ 3 sessions = 0. Per-user `A, b` update on each event; the exploration α is tuned in simulation.
-- Final ordering: UCB score over the top-200 candidates, then **diversity post-processing** (MMR, λ = 0.3; at most 2 consecutive quests from the same category or place; Anywhere quests interleaved at most 3 per 10).
+- Final ordering: `UCB(x) + β·q̃` over the top-200 candidates (β tuned in E4, default 0.3), then **diversity post-processing** (MMR, λ = 0.3; at most 2 consecutive quests from the same category or place; Anywhere quests interleaved at most 3 per 10).
 - Explanations (S12): the top positive contributions `θ_i · x_i` mapped to templates, plus interest overlap and the nearest completed quest by item_vector. This makes ranking reasons faithful, not decorative.
+
+**Quality prior (owner decision, 2026-11-29).** Better quests should surface earlier for everyone, and people's
+ratings should count more than the model's opinion.
+- `quests.quality_score`: a judge model's 1–5 score of how much someone would want to go do the quest (same rubric as
+  `draft_quests judge`: 5 = would text a friend, 1 = gimmick or ungrounded). Set for catalog quests at export (Sonnet 5.5), and by
+  `/v1/quests/publish` (Claude Haiku 5.5, owner decision 2026-12-07) and the generation worker for user and AI quests. It is the starting point for a quest with no ratings.
+- `quests.quality_blend` (generated column): `(3 × quality_score + n × avg_rating) / (3 + n)`, with n = `log_count`
+  and a neutral 3.5 when unscored. The judge counts as 3 ratings, so people outweigh it from the 4th rating on
+  (judge share: 100% at n = 0, 50% at 3, 25% at 9, 10% at 27).
+- Ranking uses `q̃ = (quality_blend − 3) / 2 ∈ [−1, 1]` twice: as a LinUCB context feature (the bandit learns how much
+  each user cares) and as the fixed `β·q̃` term in the final score, so quality lifts quests even for brand-new users
+  with no bandit history. The fallback feed (ML service down, §9.7) orders published quests by `quality_blend`.
+- Explanations (S12) may cite it only when ratings drive it ("rated 4.8 by 22 people"), never the judge score.
 
 **Durham transfer:** the trained towers apply to Durham quests via the shared feature space. *Optional adaptation:* fine-tune the last layers on simulated persona interactions (logged as an experiment and in ITERATIONS.md).
 
@@ -694,20 +719,20 @@ sidequest/
 3. **Gap-fill:** a weekly job computes supply vs demand per (1 km grid cell × category) cell (Anywhere quests form their own cell per category), where supply = live quests and demand = impressions + saves from the event log (or simulated sessions pre-launch). The 5 most under-supplied cells enqueue their least-covered places (`reason=gap_fill`).
 
 **Per-job pipeline:**
-- **Context retrieval** (`retrieval/hybrid.py`), with the target place as the query:
-  - (a) **neighbor places** for multi-stop quests: geo filter (600 m radius) → BM25 (`ts_rank_cd` on category + description keywords) + dense pgvector similarity → **reciprocal rank fusion** (k = 60) → cross-encoder rerank (`ms-marco-MiniLM-L-6-v2`) of the top 30 → top 4.
+- **Context retrieval** (`retrieval/hybrid.py` `retrieve_neighbors`), with the target place as the query:
+  - (a) **neighbor places** for multi-stop quests: geo filter (600 m radius) → dense MiniLM similarity (pgvector) → top 4. *Changed after E5 (owner decision, 2026-12-07; ITERATIONS.md #2):* the originally planned BM25 + dense → RRF (k = 60) → cross-encoder rerank scored lower than dense alone, so it remains only as an E5 comparison.
   - (b) **existing quests**, user-posted and previously generated alike: all quests at or near the place, plus the top-8 most similar quests city-wide by embedding. These are passed as "already exists, don't repeat" context, and the 2 highest-rated user quests among them are used as **style examples**. This is how generation is conditioned on "what quests exist today".
-- **Embedding model selection** (`retrieval/embedder_eval.py`): compare `all-MiniLM-L6-v2`, `bge-small-en-v1.5`, and `e5-small-v2` on a **150-query retrieval eval set** (query = a target place; relevant = neighbor places and existing quests a labeler marked as appropriate context). Metrics: Recall@5, nDCG@5, MRR. The winner is used everywhere (quests, places, search, novelty).
+- **Embedding model selection** (`retrieval/embedder_eval.py`): compare `all-MiniLM-L6-v2`, `bge-small-en-v1.5`, and `e5-small-v2` on a **150-query retrieval eval set** (query = a target place; relevant = neighbor places and existing quests a labeler marked as appropriate context). Metrics: Recall@5, nDCG@5, MRR. The winner is used everywhere (quests, places, search, novelty). **Result:** `all-MiniLM-L6-v2` (nDCG@5 0.556 vs e5-small 0.535, bge-small 0.528; `docs/results/e5_retrieval.json`).
 - **Generator model:** a small open instruct LM (default **Qwen2.5-1.5B-Instruct**; check at build time for a better ≤ 3B instruct model) with **LoRA SFT** on D4 (r = 16, α = 32, dropout 0.05, target q/k/v/o proj; 3 epochs; lr 2e-4 cosine). Output is constrained to the JSON schema (guided decoding with `outlines` or post-hoc validate + 1 repair retry). Sampling: temperature 0.8, top-p 0.9, **4 candidates per place**. Because there's no user waiting, jobs run as **batched inference** on Modal (one container processes the whole queue), which is cheaper and avoids cold-start pain.
 - **Checks, in order:** schema → **grounding** (every named place ∈ retrieved set) → **safety** (§12.3) → **novelty** (max cosine to any existing quest < 0.85, and < 0.80 to quests at the same place) → MMR among survivors → keep **≤ 2 per place**. Candidates that fail are logged with the failing check (feeds the S28 How it works run stats and error analysis).
-- **Publish:** `source=ai`, `status=published`, embedding + item_vector computed → immediately rankable. Per-run cap: 40 published quests. The feed caps AI quests at 4 per 10 (§5 S10).
+- **Publish:** `source=ai`, `status=published`, quality judge score, embedding + item_vector computed → immediately rankable. Per-run cap: 40 published quests. The feed caps AI quests at 4 per 10 (§5 S10).
 - **Feedback loop:** auto-retired AI quests (low ratings or high dismiss rate) and failed candidates become **negative examples**; top-rated AI and user quests become new positives in the next D4 round. Each retrain is logged in `ITERATIONS.md` with before/after E6 metrics.
 - **Comparison set** (also the design-decision evidence): (i) base model zero-shot, (ii) base + 3 prompt designs (zero-shot, few-shot, few-shot + CoT plan), (iii) LoRA-SFT, (iv) Claude API few-shot. Metrics: JSON validity, **grounding accuracy**, safety pass rate, **novelty pass rate** vs existing quests, human quality (1–5 on 60 samples, blind), diversity (distinct-2 + mean pairwise embedding distance), throughput (quests/min), cost per published quest.
 - **Fallback policy:** if Modal is unavailable, the job retries 3× with backoff, then runs the Claude API with the same retrieval, prompt, and schema. Logged as `fallback_total`.
 - **Ops:** the queue is a Postgres table (`generation_jobs`, polled with `SELECT … FOR UPDATE SKIP LOCKED`); schedules run as Render cron jobs; the admin "Run now" button (S30) enqueues jobs directly.
 
 ### 12.5 Multi-stage pipeline (what the "pipeline" rubric item points at)
-`catalog diff / user-post / gap-fill trigger → hybrid retriever (neighbors + existing quests) → generator (LoRA LM) → schema + grounding validator → safety (rules → classifier → judge) → embedding model → novelty filter vs existing quests → item tower → candidate pool → two-tower + LinUCB ranking in the feed → engagement → auto-retirement + next SFT round`. Published AI quests become recommendable immediately. AI quests are also written for **Anywhere** (no place) when a category is under-supplied; those skip place retrieval and use existing Anywhere quests as context (their item_vector is computed on publish).
+`catalog diff / user-post / gap-fill trigger → retriever (geo + dense MiniLM neighbors, existing quests) → generator (LoRA LM) → schema + grounding validator → safety (rules → classifier → judge) → embedding model → novelty filter vs existing quests → item tower → candidate pool → two-tower + LinUCB ranking in the feed → engagement → auto-retirement + next SFT round`. Published AI quests become recommendable immediately. AI quests are also written for **Anywhere** (no place) when a category is under-supplied; those skip place retrieval and use existing Anywhere quests as context (their item_vector is computed on publish).
 
 ### 12.6 Evaluation plan (all results → `docs/results/`, surfaced in README + S28 How it works)
 
@@ -749,7 +774,6 @@ Cite and connect, in the README and walkthrough:
 
 ---
 
-
 ---
 
 ## 14. Implementation roadmap (ML first; about 2.5 weeks)
@@ -788,7 +812,7 @@ E8–E9, ITERATIONS.md, README/SETUP/ATTRIBUTION, videos, self-assessment.
 |---|---|---|
 | GitHub | Create an account (have one); run `gh auth login` on your machine | `gh repo create sidequest --private`, commits, pushes, CI |
 | Supabase | Create **your own organization** (not Wrapt's) + project; copy the Project URL, anon key, service-role key, DB password. Or connect the Supabase MCP connector / `supabase login` | Migrations, RLS, buckets, seed data, enabling `vector` and `postgis`, auth settings via CLI/MCP |
-| Email (Resend) | Create an account and verify a sending domain you own (needed to email people other than yourself); create an SMTP key | Wire SMTP into Supabase Auth; edit the OTP template to `{{ .Token }}` |
+| Email (Resend) | Later, for password reset: create an account, verify a sending domain, create an SMTP key | Wire SMTP into Supabase Auth |
 | Expo | Install Expo Go (SDK 58) on your phone; Node ≥ 22.13 on your laptop; optionally an Expo account | `npx create-expo-app`, everything in `apps/mobile` |
 | Render | Create an account, connect the GitHub repo | `render.yaml` for API + cron worker |
 | Modal | Create an account (free credits); `modal token new` | Generator deploy script |
@@ -806,21 +830,21 @@ Secrets go in `.env` files (never committed); `.env.example` lists every variabl
 ### 15.1 Journeys (Detox or Maestro on device; Playwright on the web export)
 | ID | Journey | Must pass |
 |---|---|---|
-| J1 | New user: email → code → username → onboarding → feed | Feed shows tickets; back doesn't reach onboarding |
+| J1 | New user: email + password → username → onboarding → feed; sign out → sign back in | Feed shows tickets; back doesn't reach onboarding |
 | J2 | Ticket → detail → Start → Passport Active → Mark complete opens S13 directly → ✕ returns to S11 → complete → stamp → Done +1 | Exact routing |
 | J3 | Filters: pick Free + Close by + Solo → list filters; "Clear all" | Server honors the filters |
 | J4 | Make your own spin-off: change a step, add 2 photos, pick a cover → publish | Ticket stub shows the cover; original lists the spin-off; author notified |
 | J5 | Post Anywhere quest | No map on its page; Anywhere line on the ticket; appears in Explore "Anywhere" |
 | J6 | Logs: open "See all", reply to a log | Reply appears in the thread; newest first only |
-| J7 | Private accounts: user B requests A → A accepts in Notifications → B sees A's Done tab | RLS denies before acceptance |
-| J8 | Search people → Request → Requested; Find people search filters live | |
+| J7 | Public accounts: user B follows A (instant) → A gets a new-follower notification → B sees A's Done tab; a log A hid from the quest page stays hidden from B | RLS |
+| J8 | Search people → Follow → Following; Find people search filters live | |
 | J9 | Explore long-press → Post prefilled | |
 
 ### 15.2 Visual parity
 For each `design/mockup/<Screen>.dc.html`, take a 390×844 screenshot of the app screen and the mockup and compare: colors (token exact), type styles, spacing within ±2 px, the same copy, the same element order. A mismatch is a bug.
 
 ### 15.3 Backend, ML, data
-- RLS tests (pgTAP or supabase-js with two test users): private activity is hidden from non-followers; users can't insert quests directly; photo limit and spin-off triggers fire.
+- RLS tests (pgTAP or supabase-js with two test users): completed quests are readable by everyone, hidden logs only by their author, users can only create follows as themselves; users can't insert quests directly; photo limit and spin-off triggers fire.
 - API pytest (auth, limits, cache invalidation, safety fail-closed). ML unit tests (shapes, loss decreases, metric correctness, no leakage, train/serve feature parity). Generator contract (schema-valid, grounded, novel, idempotent).
 
 ### 15.4 AI attribution
@@ -839,14 +863,13 @@ iPhone + Android in Expo Go, plus web at 390 and 1280 widths. Feed scrolls at 60
 | Detail | Section order exactly as in §5 S11; max 3 spin-offs/logs + "See all"; ⋯ menu works; no "How this quest was made" box |
 | Spin-offs | Parent link, ≥ 1 changed step, credit counted and notified |
 | Logs | Photos ≤ 6, replies, newest first only |
-| Privacy | All accounts private; requests/accept; non-followers see the lock on Done; no privacy section in Settings |
-| Auth | Email 6-digit code + unique username; custom SMTP configured |
+| Privacy | All accounts public; instant follow; Done visible to everyone; hidden logs stay hidden; no privacy section in Settings |
+| Auth | Email + password sign-up/sign-in (no confirmation email) + unique username |
 | Photos | ≤ 6 per quest/log; cover drives the ticket stub; purple stub when there are none |
 | ML | §12 results files exist; §17 claims each have an evidence path |
 | Deploy | Runs in Expo Go SDK 58; web export live on Vercel |
 
 ---
-
 
 ## 17. Rubric claim map (submit in the self-assessment)
 
@@ -858,7 +881,7 @@ iPhone + Android in Expo Go, plus web at 390 and 1280 widths. Feed scrolls at 60
 | 2 | Solo project ⚠A1 | 10 | — |
 | 3 | Deployed model as functional web app | 10 | Expo web export on Vercel + Expo Go app, `apps/mobile` |
 | 4 | Production-grade deployment (≥ 2 considerations) | 10 | §9.7 table, `core/ratelimit.py`, `core/cache.py`, Sentry, `docs/results/production.md` |
-| 5 | RAG with a custom retrieval pipeline (embedder selection with comparison + hybrid search + reranking) | 10 | `retrieval/`, E5 results |
+| 5 | RAG with a custom retrieval pipeline (embedder selection with comparison; hybrid search + reranking evaluated and rejected by E5) | 10 | `retrieval/`, E5 results |
 | 6 | Simulation-based evaluation | 7 | `simulation/`, E4 |
 | 7 | Fine-tuned transformer LM | 7 | `training/sft_generator.py`, E6 |
 | 8 | Guardrails with ≥ 2 techniques + impact | 7 | `services/safety`, `models/safety_classifier.py`, E7 |

@@ -1,0 +1,105 @@
+{
+  "generated": "2026-11-29 11:53",
+  "device": "mps",
+  "machine": "arm64",
+  "protocol": "offline replay, see sidequest_ml/recsys/replay.py",
+  "policies": {
+    "diversity_only": {
+      "alpha": 0.0,
+      "beta": 0.0,
+      "div": true,
+      "learn": false,
+      "shared": false
+    },
+    "quality_only": {
+      "alpha": 0.0,
+      "beta": 0.3,
+      "div": false,
+      "learn": false,
+      "shared": false
+    },
+    "per_user_no_div": {
+      "alpha": 0.1,
+      "beta": 0.3,
+      "div": false,
+      "learn": true,
+      "shared": false
+    },
+    "shared": {
+      "alpha": 0.1,
+      "beta": 0.3,
+      "div": true,
+      "learn": true,
+      "shared": true
+    },
+    "shared_no_div": {
+      "alpha": 0.1,
+      "beta": 0.3,
+      "div": false,
+      "learn": true,
+      "shared": true
+    },
+    "per_user_pos": {
+      "alpha": 0.1,
+      "beta": 0.3,
+      "div": true,
+      "learn": "pos",
+      "shared": false
+    },
+    "per_user_pos_no_div": {
+      "alpha": 0.1,
+      "beta": 0.3,
+      "div": false,
+      "learn": "pos",
+      "shared": false
+    },
+    "shared_pos": {
+      "alpha": 0.1,
+      "beta": 0.3,
+      "div": true,
+      "learn": "pos",
+      "shared": true
+    },
+    "shared_pos_no_div": {
+      "alpha": 0.1,
+      "beta": 0.3,
+      "div": false,
+      "learn": "pos",
+      "shared": true
+    }
+  },
+  "users": 3000,
+  "steps": 6473,
+  "results": {
+    "two_tower": {
+      "hit_rate@10": 0.07940676656882435
+    },
+    "diversity_only": {
+      "hit_rate@10": 0.07693496060559246
+    },
+    "quality_only": {
+      "hit_rate@10": 0.07894330295071837
+    },
+    "per_user_no_div": {
+      "hit_rate@10": 0.06874710335238683
+    },
+    "shared": {
+      "hit_rate@10": 0.029507183686080643
+    },
+    "shared_no_div": {
+      "hit_rate@10": 0.058550903754055306
+    },
+    "per_user_pos": {
+      "hit_rate@10": 0.0760080333693805
+    },
+    "per_user_pos_no_div": {
+      "hit_rate@10": 0.07940676656882435
+    },
+    "shared_pos": {
+      "hit_rate@10": 0.058550903754055306
+    },
+    "shared_pos_no_div": {
+      "hit_rate@10": 0.06596632164375096
+    }
+  }
+}

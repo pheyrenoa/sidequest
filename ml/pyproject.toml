@@ -1,0 +1,29 @@
+# AI-assisted: Claude Code; reviewed/modified by Phey.
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sidequest-ml"
+version = "0.1.0"
+description = "Sidequest ML: Durham catalog, recommender, generator, safety (CS 372 final project)"
+requires-python = ">=3.11"
+dependencies = [
+  "requests>=2.32",
+  "pandas>=2.2",
+  "pyarrow>=17",
+  "rapidfuzz>=3.9",
+  "pydantic>=2.8",
+  "anthropic>=2.14",
+]
+
+[project.optional-dependencies]
+labeling = ["streamlit>=1.40"]
+train = ["torch>=2.5", "sentence-transformers>=3.0", "matplotlib>=3.9", "scipy>=1.13"]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

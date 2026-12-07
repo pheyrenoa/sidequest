@@ -1,0 +1,37 @@
+{
+  "generated": "2026-11-29 02:43",
+  "device": "mps",
+  "machine": "arm64",
+  "protocol": "offline replay, see sidequest_ml/recsys/replay.py",
+  "users": 3000,
+  "steps": 6473,
+  "results": {
+    "two_tower": {
+      "hit_rate@10": 0.07940676656882435
+    },
+    "linucb_a0.0_b0.0": {
+      "hit_rate@10": 0.06411246717132706
+    },
+    "linucb_a0.0_b0.3": {
+      "hit_rate@10": 0.06921056697049281
+    },
+    "linucb_a0.1_b0.0": {
+      "hit_rate@10": 0.065039394407539
+    },
+    "linucb_a0.1_b0.3": {
+      "hit_rate@10": 0.06673876100726094
+    },
+    "linucb_a0.5_b0.0": {
+      "hit_rate@10": 0.05932334311756527
+    },
+    "linucb_a0.5_b0.3": {
+      "hit_rate@10": 0.061022709717287196
+    },
+    "linucb_a1.0_b0.0": {
+      "hit_rate@10": 0.05468870693650548
+    },
+    "linucb_a1.0_b0.3": {
+      "hit_rate@10": 0.05515217055461146
+    }
+  }
+}

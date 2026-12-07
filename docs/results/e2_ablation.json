@@ -1,0 +1,81 @@
+{
+  "generated": "2026-11-29 02:38",
+  "device": "mps",
+  "machine": "arm64",
+  "split": "test",
+  "base_config": {
+    "dim": 32,
+    "tau": 0.1,
+    "dropout": 0.1,
+    "lr": 0.001,
+    "weight_decay": 0.0001,
+    "batch_size": 1024,
+    "max_epochs": 30,
+    "patience": 3,
+    "warmup_frac": 0.05,
+    "loss": "softmax",
+    "logq": true,
+    "use_item_text": true,
+    "optimizer": "adamw",
+    "val_users": 8000,
+    "seed": 0
+  },
+  "results": [
+    {
+      "item_text": true,
+      "loss": "softmax",
+      "test": {
+        "recall@10": 0.09652078841435777,
+        "recall@20": 0.15377360980860535,
+        "ndcg@10": 0.057966529943346355,
+        "mrr@100": 0.07485197736567721,
+        "users": 27582,
+        "coverage@10": 0.31825325550067357,
+        "novelty@10": 10.687189888203948
+      },
+      "epochs": 27
+    },
+    {
+      "item_text": true,
+      "loss": "bpr",
+      "test": {
+        "recall@10": 0.07116786377503873,
+        "recall@20": 0.11388928226866737,
+        "ndcg@10": 0.04141317337996993,
+        "mrr@100": 0.05451184285567138,
+        "users": 27582,
+        "coverage@10": 0.25392905253704534,
+        "novelty@10": 10.61748737363841
+      },
+      "epochs": 24
+    },
+    {
+      "item_text": false,
+      "loss": "softmax",
+      "test": {
+        "recall@10": 0.0067780534389192204,
+        "recall@20": 0.01027668300516187,
+        "ndcg@10": 0.004961619414352528,
+        "mrr@100": 0.008235905859423825,
+        "users": 27582,
+        "coverage@10": 0.05264930399640772,
+        "novelty@10": 13.260652993084241
+      },
+      "epochs": 11
+    },
+    {
+      "item_text": false,
+      "loss": "bpr",
+      "test": {
+        "recall@10": 0.002583706483057655,
+        "recall@20": 0.006601754068761257,
+        "ndcg@10": 0.001360878006681872,
+        "mrr@100": 0.0028007896706796183,
+        "users": 27582,
+        "coverage@10": 0.022900763358778626,
+        "novelty@10": 13.20627821681162
+      },
+      "epochs": 4
+    }
+  ]
+}
