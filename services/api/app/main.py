@@ -18,7 +18,7 @@ from .embedder import Embedder
 from .judge import QualityJudge
 from .ranking import Ranker
 from .repo import PgRepo
-from .routes import events, feed, misc, publish
+from .routes import admin, events, feed, misc, publish
 
 
 def create_app(s: Settings | None = None, repo=None, store=None, embedder=None, judge=None) -> FastAPI:
@@ -50,7 +50,7 @@ def create_app(s: Settings | None = None, repo=None, store=None, embedder=None, 
     app.add_middleware(RequestLogMiddleware, model_version=s.model_version)
     app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in s.cors_origins.split(",") if o.strip()],
                        allow_methods=["GET", "POST"], allow_headers=["authorization", "content-type", "x-request-id"])
-    for r in (feed.router, events.router, publish.router, misc.router):
+    for r in (feed.router, events.router, publish.router, admin.router, misc.router):
         app.include_router(r)
     return app
 

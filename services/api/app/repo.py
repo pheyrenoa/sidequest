@@ -50,6 +50,9 @@ class Repo(Protocol):
     def place_brief(self, place_id: str) -> dict | None: ...
     def quest_for_spinoff(self, quest_id: str) -> dict | None: ...
     def insert_user_quest(self, q: dict) -> dict: ...
+    def moderation_queue(self, limit: int) -> list[dict]: ...
+    def moderate_quest(self, quest_id: str, status: str, admin_id: str, generator_version: str) -> dict | None: ...
+    def generation_runs(self, limit: int) -> list[dict]: ...
 
 
 def vec_literal(v) -> str:
@@ -308,3 +311,41 @@ class PgRepo:
                 c.execute("""insert into generation_jobs (place_id, reason, generator_version) values (%s, 'user_new_place', %s)
                     on conflict (place_id, generator_version) do nothing""", (place_id, q["generator_version"]))
             return {**row, "place_id": place_id}
+
+    # ---- admin (S30)
+    def moderation_queue(self, limit):
+        return self._all("""
+            with open_reports as (
+              select quest_id, count(*) as n, array_agg(distinct reason order by reason) as reasons, min(created_at) as first_at
+              from reports where resolved_by is null group by quest_id)
+            select q.id::text as quest_id, q.serial_no, q.title, q.status, q.source, p.username as author,
+              case when q.status = 'in_review' then 'Safety check' else r.n || ' report' || case when r.n = 1 then '' else 's' end
+              end as flagged_by,
+              case when q.status = 'in_review'
+                then coalesce((select array_to_string(array(select jsonb_array_elements_text(v.layer_results->'rules'->'reasons')), ', ')
+                               from safety_verdicts v where v.target_id = q.id order by v.created_at desc limit 1), q.safety_label)
+                else array_to_string(r.reasons, ', ') end as reason,
+              coalesce(r.n, 0) as reports, q.created_at as submitted
+            from quests q left join open_reports r on r.quest_id = q.id left join profiles p on p.id = q.author_id
+            where q.status = 'in_review' or (q.status = 'published' and r.n is not null)
+            order by (q.status = 'in_review') desc, coalesce(r.first_at, q.created_at) limit %s""", (limit,))
+
+    def moderate_quest(self, quest_id, status, admin_id, generator_version):
+        with self.pool.connection() as c, c.transaction():
+            row = c.execute("""update quests set status = %s where id = %s and status in ('in_review','published','hidden')
+                returning id::text, status, author_id::text, place_id::text""", (status, quest_id)).fetchone()
+            if row is None:
+                return None
+            c.execute("""update reports set resolved_by = %s, resolution = %s where quest_id = %s and resolved_by is null""",
+                      (admin_id, "approved" if status == "published" else status, quest_id))
+            jobs = 0
+            if status == "published" and row["place_id"]:
+                jobs = c.execute("""insert into generation_jobs (place_id, reason, generator_version)
+                    select p.id, 'user_new_place', %s from places p where p.id = %s and p.source = 'user'
+                    on conflict (place_id, generator_version) do nothing""", (generator_version, row["place_id"])).rowcount
+            return {**row, "generation_jobs_enqueued": jobs}
+
+    def generation_runs(self, limit):
+        return self._all("""select id::text, trigger, places_processed, candidates, passed_schema, passed_grounding,
+            passed_safety, passed_novelty, published, started_at, finished_at
+            from generation_runs order by started_at desc limit %s""", (limit,))

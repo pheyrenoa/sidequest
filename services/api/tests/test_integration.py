@@ -121,3 +121,33 @@ def test_publish_end_to_end(session):
                          (new_pid,)).fetchone()[0] == 1
         c.execute("delete from quests where author_id = %s", (uid,))
         c.execute("delete from places where id = %s", (new_pid,))
+
+
+def test_admin_moderation_end_to_end(session, monkeypatch):
+    from sidequest_ml.safety import rules
+    client, uid = session
+    monkeypatch.setattr(rules, "check", lambda q, **k: rules.RuleResult("caution", ["alcohol"]))
+    r = client.post("/v1/quests/publish", json={
+        "title": "Taste flights at the new taproom", "hook": "Try three small pours and pick a favorite.",
+        "steps": ["Order a flight.", "Compare notes.", "Pick a favorite."], "est_minutes": 60, "price_tier": "budget",
+        "new_place": {"name": "IT Review Taproom", "lat": 35.99, "lng": -78.9}})
+    assert r.status_code == 201 and r.json()["status"] == "in_review", r.text
+    qid, pid = r.json()["quest_id"], r.json()["place_id"]
+    assert client.get("/v1/admin/moderation").status_code == 403
+    with psycopg.connect(DB) as c:
+        c.execute("update profiles set is_admin = true where id = %s", (uid,))
+        c.execute("insert into reports (quest_id, reporter_id, reason) values (%s, %s, 'unsafe')", (qid, uid))
+    item = next(i for i in client.get("/v1/admin/moderation").json()["items"] if i["quest_id"] == qid)
+    assert item["flagged_by"] == "Safety check" and item["reason"] == "alcohol" and item["reports"] == 1, item
+    ok = client.post(f"/v1/admin/quests/{qid}/approve").json()
+    assert ok["status"] == "published" and ok["generation_jobs_enqueued"] == 1, ok
+    with psycopg.connect(DB) as c:
+        assert c.execute("select published_at is not null from quests where id = %s", (qid,)).fetchone()[0]
+        assert c.execute("select resolution from reports where quest_id = %s", (qid,)).fetchone()[0] == "approved"
+        assert c.execute("select count(*) from notifications where user_id = %s and type = 'quest_approved'",
+                         (uid,)).fetchone()[0] == 1
+    assert client.get("/v1/admin/generation-runs").status_code == 200
+    with psycopg.connect(DB) as c:
+        c.execute("update profiles set is_admin = false where id = %s", (uid,))
+        c.execute("delete from quests where id = %s", (qid,))
+        c.execute("delete from places where id = %s", (pid,))

@@ -195,6 +195,28 @@ class FakeRepo:
         return {"id": qid, "serial_no": 9000 + len(self.inserted), "status": q["status"], "place_id": place_id}
 
 
+    # admin
+    def moderation_queue(self, limit):
+        return [{"quest_id": q["id"], "title": q["title"], "status": q["status"], "flagged_by": "Safety check",
+                 "reason": ", ".join(q["safety_layers"]["rules"]["reasons"])}
+                for q in self.inserted if q["status"] == "in_review"][:limit]
+
+    def moderate_quest(self, quest_id, status, admin_id, generator_version):
+        q = next((q for q in self.inserted if q["id"] == quest_id), None)
+        if q is None:
+            return None
+        q["status"] = status
+        jobs = 0
+        if status == "published" and q.get("new_place") and (q["place_id"], generator_version) not in self.jobs:
+            self.jobs.add((q["place_id"], generator_version))
+            jobs = 1
+        return {"id": quest_id, "status": status, "author_id": q["author_id"], "place_id": q["place_id"],
+                "generation_jobs_enqueued": jobs}
+
+    def generation_runs(self, limit):
+        return []
+
+
 class FakeEmbedder:
     def embed(self, texts):
         out = []

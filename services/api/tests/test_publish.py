@@ -142,3 +142,22 @@ def test_onnx_embedder_matches_catalog_embeddings(settings):
     ref = np.array([r["embedding"] for r in rows], np.float32)
     cos = (got * ref).sum(1)
     assert len(rows) == 57 and cos.min() >= 0.999, cos.min()
+
+
+# ---------------------------------------------------------------- admin review (S30)
+def test_admin_review_flow(client, repo, monkeypatch):
+    from sidequest_ml.safety import rules
+    monkeypatch.setattr(rules, "check", lambda q, **k: rules.RuleResult("caution", ["alcohol"]))
+    body = pub(client, anywhere=False, new_place={"name": "New Taproom", "lat": 36.0, "lng": -78.9}).json()
+    assert body["status"] == "in_review" and not repo.jobs  # no generation job until the quest is live
+    assert client.get("/v1/admin/moderation").status_code == 403  # not an admin yet
+    repo.admins.add(USER)
+    queue = client.get("/v1/admin/moderation").json()
+    assert queue["count"] == 1 and queue["items"][0]["reason"] == "alcohol"
+    ok = client.post(f"/v1/admin/quests/{body['quest_id']}/approve").json()
+    assert ok["status"] == "published" and ok["generation_jobs_enqueued"] == 1
+    assert client.get("/v1/admin/moderation").json()["count"] == 0
+    gone = client.post(f"/v1/admin/quests/{body['quest_id']}/remove").json()
+    assert gone["status"] == "removed"
+    assert client.post("/v1/admin/quests/00000000-0000-0000-0000-00000000ffff/approve").status_code == 404
+    assert client.get("/v1/admin/generation-runs").json() == {"items": []}
