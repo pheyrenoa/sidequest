@@ -25,3 +25,4 @@ supabase/.temp/
 *.egg-info/
 .pytest_cache/
 ml/artifacts/
+.fastembed_cache/

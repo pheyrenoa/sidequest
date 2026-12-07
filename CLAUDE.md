@@ -22,6 +22,7 @@ The blueprint has been updated for all of these; they're listed here so you neve
 - **Quality score.** `quests.quality_score` is the judge's 1–5 score. `quality_blend = (3·judge + n·avg_rating)/(3+n)` is a generated column, so people's ratings outweigh the judge from the 4th rating on. The feed ranks with `UCB + β·q̃`, where `q̃ = (blend−3)/2`. Details in blueprint §12.2.
 - **Small catalog is fine.** 199 drafts → 57 published (the owner rejected 141). Don't push for the original 600/800 targets.
 - **E4 simulator model: `claude-haiku-5-5`** (owner asked for the cheapest).
+- **Publish quality judge: `claude-haiku-5-5`** (owner, 2026-12-07), chosen knowing catalog scores came from Sonnet 5.5 (scores not perfectly comparable; ratings dominate from the 4th). Embeddings at publish: ONNX MiniLM via `fastembed` (no torch on Render).
 - **No PR requirement.** Work happens on branch `phase1-data-foundation` (unmerged, about 16 commits, not pushed). Ask the owner before merging or pushing.
 
 ## Environment facts
@@ -85,7 +86,8 @@ The blueprint has been updated for all of these; they're listed here so you neve
   - JWT: JWKS (ES256/RS256) or legacy HS256 secret. Upstash REST store for cache + sliding-window limits, in-memory fallback. JSON logs with hashed user ids; error envelope; Sentry optional.
   - Towers run in numpy from `app/artifacts/towers.npz` (no torch on Render); `ml/.../serving/export.py` writes it plus `supabase/seed/20_quest_vectors.sql` (category, MiniLM embedding, item vector for the 57 catalog quests).
   - Migration `20261207000100_quest_category.sql`: `quests.category`, and item/user vectors resized to 32-d (E3's dim). **Not on the hosted DB yet:** the owner runs `supabase db push --include-seed`.
-  - Tests: 21 unit (fake repo) + 1 integration against local Supabase (real SQL, ES256 via JWKS), all pass. Local feed latency: uncached p50 15 ms / p95 28 ms, cached about 5 ms (no network; not production numbers).
+  - `POST /v1/quests/publish`: rules safety (unsafe → 422, caution → `in_review`), Haiku 5.5 judge (same rubric + picks category for Anywhere; fails open), ONNX MiniLM embedding (cosine ≥ 0.9999992 vs the catalog's torch embeddings, tested), item vector, one transaction for new user place + quest + photos/cover + safety verdict + `user_new_place` job. Spin-off changed steps computed server-side. 10 publishes/user/day.
+  - Tests: 35 unit (fake repo, stub judge, real ONNX check) + 2 integration against local Supabase (real SQL, ES256 via JWKS), all pass. Local feed latency: uncached p50 15 ms / p95 28 ms, cached about 5 ms (no network; not production numbers).
 - **Phase 5, app foundation** (`apps/mobile`):
   - Expo SDK 58, Expo Router, NativeWind v4, tokens (`src/theme/tokens.js`), fonts.
   - `QuestTicket`, `TabBar`, `PhotoCarousel`, `Sheet` match the mockup (verified at 390 px).
@@ -99,7 +101,7 @@ The blueprint has been updated for all of these; they're listed here so you neve
    - **Safety pipeline:** rules layer DONE. Next: fine-tune the classifier (deberta-v3-small, needs the safety set), then the LLM judge for caution. Then E7.
    - **E5:** done (see above).
    - **Generator:** LoRA SFT (Qwen2.5-1.5B or newer, needs GPU: Colab/DCC/Modal), with grounding, novelty and safety checks, compared against prompting and the Claude API (E6). Ask before spending GPU or API money.
-3. **Phase 4, FastAPI, remaining:** `POST /v1/quests/publish` (validate, safety, quality judge = paid Claude call, ask first; MiniLM embedding at publish needs a torch-free embedder, e.g. ONNX/fastembed, or a small torch CPU install; item vector via `Towers`, insert with spin-off handling). Then deploy to Render (env vars), cron jobs, a locust run for E9 latency, and a CI workflow.
+3. **Phase 4, FastAPI, remaining:** deploy to Render (env vars; build step `python -m app.embedder` pre-downloads the ONNX model), cron jobs, a locust run for E9 latency, and a CI workflow. Admin review flow for `in_review` quests (S30) and enqueueing a new user place's generation job when its quest is approved.
 4. **Phase 6, screens** in §3 order from the mockup files, wired to Supabase (`apps/mobile/.env` with only `EXPO_PUBLIC_*` keys) and the FastAPI service. Auth is email + password. Accounts are public.
 5. **Phase 7** (polish, offline, web export to Vercel, admin page), then **Phase 8** (E8–E9, `ITERATIONS.md`, README/SETUP/ATTRIBUTION, videos, self-assessment).
 

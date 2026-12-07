@@ -9,3 +9,4 @@ upstash-redis
 prometheus-client
 sentry-sdk[fastapi]
 numpy
+fastembed

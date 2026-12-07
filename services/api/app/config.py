@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     upstash_redis_rest_token: str = ""
     internal_api_token: str = ""  # cron jobs call /internal/* with this in X-Internal-Token
     sentry_dsn: str = ""
+    anthropic_api_key: str = ""  # quality judge at publish (Claude Haiku 5.5)
+    fastembed_cache_dir: Path = Path(__file__).parents[1] / ".fastembed_cache"
+    generator_version: str = "gen-v0"  # generation_jobs enqueued for new user places
     cors_origins: str = "*"  # comma-separated; the Vercel web export origin in prod
 
     # Ranking (APP_BLUEPRINT.md §12.2; values chosen in E4 / ITERATIONS.md #1)
@@ -39,6 +42,7 @@ class Settings(BaseSettings):
     limit_default_per_min: int = 60
     limit_events_per_min: int = 120
     limit_safety_per_min: int = 30
+    limit_publish_per_day: int = 10
 
     @property
     def jwks_url(self) -> str:

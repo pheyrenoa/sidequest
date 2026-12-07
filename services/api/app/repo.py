@@ -47,6 +47,9 @@ class Repo(Protocol):
     def is_admin(self, user_id: str) -> bool: ...
     def enqueue_generation(self, place_ids: list[str], reason: str, generator_version: str) -> int: ...
     def ping(self) -> None: ...
+    def place_brief(self, place_id: str) -> dict | None: ...
+    def quest_for_spinoff(self, quest_id: str) -> dict | None: ...
+    def insert_user_quest(self, q: dict) -> dict: ...
 
 
 def vec_literal(v) -> str:
@@ -258,3 +261,50 @@ class PgRepo:
 
     def ping(self):
         self._one("select 1 as ok")
+
+    # ---- publish
+    def place_brief(self, place_id):
+        return self._one("""select id::text, name, category, address, description from places
+            where id = %s and (expires_at is null or expires_at > now())""", (place_id,))
+
+    def quest_for_spinoff(self, quest_id):
+        return self._one("select id::text, steps, status, author_id::text from quests where id = %s", (quest_id,))
+
+    def insert_user_quest(self, q):
+        """One transaction: optional new place → quest → photos (+ cover) → safety verdict → generation job for a
+        new place once the quest is live. Returns {id, serial_no, status, place_id}."""
+        with self.pool.connection() as c, c.transaction():
+            place_id = q.get("place_id")
+            if q.get("new_place"):
+                np_ = q["new_place"]
+                place_id = str(c.execute("""insert into places (name, category, geog, address, source, source_ref)
+                    values (%s, %s, extensions.st_setsrid(extensions.st_makepoint(%s, %s), 4326)::extensions.geography,
+                      %s, 'user', %s) returning id""",
+                                         (np_["name"], q["category"], np_["lng"], np_["lat"], np_.get("address"),
+                                          f"user:{q['author_id']}:{np_['ref']}")).fetchone()["id"])
+            row = c.execute("""insert into quests (title, hook, steps, needs, anywhere, place_id, est_minutes, price_tier,
+                  setting, group_size, tags, source, author_id, parent_quest_id, changed_steps, status, safety_label, xp,
+                  quality_score, quality_model, category, embedding, item_vector)
+                values (%(title)s, %(hook)s, %(steps)s::jsonb, %(needs)s, %(anywhere)s, %(place_id)s, %(est_minutes)s,
+                  %(price_tier)s, %(setting)s, %(group_size)s, %(tags)s, 'user', %(author_id)s, %(parent_quest_id)s,
+                  %(changed_steps)s, %(status)s, %(safety_label)s, %(xp)s, %(quality_score)s, %(quality_model)s,
+                  %(category)s, %(embedding)s::vector, %(item_vector)s::vector)
+                returning id::text, serial_no, status""",
+                            q | {"place_id": place_id, "steps": json.dumps(q["steps"]),
+                                 "embedding": vec_literal(q["embedding"]),
+                                 "item_vector": vec_literal(q["item_vector"])}).fetchone()
+            cover = None
+            for i, path in enumerate(q.get("photo_paths") or []):
+                pid = c.execute("insert into quest_photos (quest_id, storage_path, position) values (%s, %s, %s) returning id",
+                                (row["id"], path, i)).fetchone()["id"]
+                if i == q.get("cover_index"):
+                    cover = pid
+            if cover is not None:
+                c.execute("update quests set cover_photo_id = %s where id = %s", (cover, row["id"]))
+            c.execute("""insert into safety_verdicts (target_type, target_id, layer_results, label, model_version)
+                values ('quest', %s, %s::jsonb, %s, %s)""",
+                      (row["id"], json.dumps(q["safety_layers"]), q["safety_label"], q["safety_version"]))
+            if q.get("new_place") and row["status"] == "published":
+                c.execute("""insert into generation_jobs (place_id, reason, generator_version) values (%s, 'user_new_place', %s)
+                    on conflict (place_id, generator_version) do nothing""", (place_id, q["generator_version"]))
+            return {**row, "place_id": place_id}

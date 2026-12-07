@@ -9,6 +9,8 @@
 It checks that the numpy towers reproduce the torch item vectors before writing anything."""
 from __future__ import annotations
 
+import json
+
 import numpy as np
 import torch
 
@@ -22,6 +24,8 @@ from .features import Towers, quest_text, user_static
 
 TOWERS = REPO_ROOT / "services" / "api" / "app" / "artifacts" / "towers.npz"
 VECTORS_SQL = SEED_DIR / "20_quest_vectors.sql"
+# texts + torch MiniLM embeddings: the API test checks its ONNX embedder reproduces them
+EMB_FIXTURE = REPO_ROOT / "services" / "api" / "tests" / "fixtures" / "catalog_embeddings.json"
 
 
 def _load_torch() -> TwoTower:
@@ -80,6 +84,9 @@ def main() -> None:
                      f"item_vector = {_vec(v)} where source = 'catalog' and title = {_lit(q['title'])};")
     lines.append("commit;")
     VECTORS_SQL.write_text("\n".join(lines) + "\n")
+    EMB_FIXTURE.parent.mkdir(parents=True, exist_ok=True)
+    EMB_FIXTURE.write_text(json.dumps([{"text": quest_text(q), "embedding": [round(float(x), 6) for x in e]}
+                                       for q, e in zip(quests, temb)]))
     print(f"wrote {TOWERS.relative_to(REPO_ROOT)} (dim {towers.dim}) and {VECTORS_SQL.relative_to(REPO_ROOT)} "
           f"({n} quests); numpy vs torch max err {err:.1e}")
 

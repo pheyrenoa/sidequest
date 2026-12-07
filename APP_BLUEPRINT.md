@@ -692,8 +692,8 @@ sidequest/
 **Quality prior (owner decision, 2026-11-29).** Better quests should surface earlier for everyone, and people's
 ratings should count more than the model's opinion.
 - `quests.quality_score`: a judge model's 1–5 score of how much someone would want to go do the quest (same rubric as
-  `draft_quests judge`: 5 = would text a friend, 1 = gimmick or ungrounded). Set for catalog quests at export, and by
-  `/v1/quests/publish` and the generation worker for user and AI quests. It is the starting point for a quest with no ratings.
+  `draft_quests judge`: 5 = would text a friend, 1 = gimmick or ungrounded). Set for catalog quests at export (Sonnet 5.5), and by
+  `/v1/quests/publish` (Claude Haiku 5.5, owner decision 2026-12-07) and the generation worker for user and AI quests. It is the starting point for a quest with no ratings.
 - `quests.quality_blend` (generated column): `(3 × quality_score + n × avg_rating) / (3 + n)`, with n = `log_count`
   and a neutral 3.5 when unscored. The judge counts as 3 ratings, so people outweigh it from the 4th rating on
   (judge share: 100% at n = 0, 50% at 3, 25% at 9, 10% at 27).

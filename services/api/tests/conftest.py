@@ -11,7 +11,7 @@ from app.config import Settings, get_settings
 from app.core.store import MemoryStore
 from app.main import create_app
 
-from .fake_repo import FakeRepo
+from .fake_repo import FakeEmbedder, FakeJudge, FakeRepo
 
 SECRET = "test-secret-at-least-32-bytes-long!!"
 USER = "00000000-0000-0000-0000-00000000abcd"
@@ -34,8 +34,13 @@ def repo() -> FakeRepo:
 
 
 @pytest.fixture
-def client(settings, repo):
-    app = create_app(settings, repo=repo, store=MemoryStore())
+def judge() -> FakeJudge:
+    return FakeJudge()
+
+
+@pytest.fixture
+def client(settings, repo, judge):
+    app = create_app(settings, repo=repo, store=MemoryStore(), embedder=FakeEmbedder(), judge=judge)
     app.dependency_overrides[get_settings] = lambda: settings
     with TestClient(app) as c:
         c.headers.update({"Authorization": f"Bearer {token()}"})

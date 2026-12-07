@@ -14,12 +14,14 @@ from .config import ARTIFACTS, Settings, get_settings
 from .core import errors
 from .core.logging import RequestLogMiddleware, setup_logging
 from .core.store import make_store
+from .embedder import Embedder
+from .judge import QualityJudge
 from .ranking import Ranker
 from .repo import PgRepo
-from .routes import events, feed, misc
+from .routes import events, feed, misc, publish
 
 
-def create_app(s: Settings | None = None, repo=None, store=None) -> FastAPI:
+def create_app(s: Settings | None = None, repo=None, store=None, embedder=None, judge=None) -> FastAPI:
     s = s or get_settings()
     setup_logging()
     if s.sentry_dsn:
@@ -42,11 +44,13 @@ def create_app(s: Settings | None = None, repo=None, store=None) -> FastAPI:
     app.state.repo = repo
     app.state.store = store or make_store(s)
     app.state.towers = Towers(ARTIFACTS / "towers.npz")
+    app.state.embedder = embedder or Embedder(s.fastembed_cache_dir)
+    app.state.judge = judge or QualityJudge(s.anthropic_api_key)
     errors.install(app)
     app.add_middleware(RequestLogMiddleware, model_version=s.model_version)
     app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in s.cors_origins.split(",") if o.strip()],
                        allow_methods=["GET", "POST"], allow_headers=["authorization", "content-type", "x-request-id"])
-    for r in (feed.router, events.router, misc.router):
+    for r in (feed.router, events.router, publish.router, misc.router):
         app.include_router(r)
     return app
 

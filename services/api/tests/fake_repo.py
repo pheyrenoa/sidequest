@@ -43,6 +43,10 @@ class FakeRepo:
         self.admins: set[str] = set()
         self.jobs: set[tuple[str, str]] = set()
         self.fail_candidates = False
+        self.places = {str(uuid.UUID(int=1000 + i)): {"id": str(uuid.UUID(int=1000 + i)), "name": f"Place {i}",
+                                                      "category": CATS[i % len(CATS)], "address": None, "description": None}
+                       for i in range(30)}
+        self.inserted: list[dict] = []
         self._ts = itertools.count()
 
     def get_prefs(self, user_id):
@@ -170,3 +174,44 @@ class FakeRepo:
 
     def ping(self):
         return None
+
+    def place_brief(self, place_id):
+        return self.places.get(place_id)
+
+    def quest_for_spinoff(self, quest_id):
+        q = self.quests.get(quest_id)
+        return None if q is None else {"id": q["id"], "steps": q.get("steps", ["Walk in.", "Look around.", "Leave."]),
+                                       "status": q.get("status", "published"), "author_id": None}
+
+    def insert_user_quest(self, q):
+        qid = str(uuid.uuid4())
+        place_id = q.get("place_id")
+        if q.get("new_place"):
+            place_id = str(uuid.uuid4())
+            self.places[place_id] = {"id": place_id, "name": q["new_place"]["name"], "category": q["category"]}
+            if q["status"] == "published":
+                self.jobs.add((place_id, q["generator_version"]))
+        self.inserted.append(q | {"id": qid, "place_id": place_id})
+        return {"id": qid, "serial_no": 9000 + len(self.inserted), "status": q["status"], "place_id": place_id}
+
+
+class FakeEmbedder:
+    def embed(self, texts):
+        out = []
+        for t in texts:
+            v = np.random.default_rng(abs(hash(t)) % 2**32).normal(size=384).astype(np.float32)
+            out.append(v / np.linalg.norm(v))
+        return np.stack(out)
+
+
+class FakeJudge:
+    model = "claude-haiku-5-5"
+
+    def __init__(self, verdict: dict | None = None):
+        self.verdict = verdict if verdict is not None else {"score": 4, "gimmick": False, "ungrounded": False,
+                                                            "reason": "solid", "category": "books"}
+        self.calls: list[tuple[dict, dict | None]] = []
+
+    def judge(self, quest, place):
+        self.calls.append((quest, place))
+        return self.verdict or None

@@ -118,6 +118,7 @@ cp ../../.env.example .env                            # fill in the API section 
 - `DATABASE_URL`: local `postgresql://postgres:postgres@127.0.0.1:54322/postgres`; hosted: the Supabase
   session pooler URI (Dashboard → Connect). It's a service-role connection: keep it server-only.
 - `SUPABASE_URL`: tokens are checked against `{SUPABASE_URL}/auth/v1/.well-known/jwks.json`.
+- Publish embeds quests with ONNX MiniLM (`fastembed`, ~90 MB download on first use into `services/api/.fastembed_cache`). Pre-download with `.venv/bin/python -m app.embedder` (use it as part of the Render build). The publish quality judge calls Claude Haiku 5.5, so `ANTHROPIC_API_KEY` must be set; tests never call it.
 - Without `UPSTASH_REDIS_REST_*` the cache and rate limits are in memory (fine for one local process).
 - Integration test against the local stack (after `supabase db reset`):
   `INTEGRATION_SUPABASE_URL=http://127.0.0.1:54321 INTEGRATION_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres INTEGRATION_PUBLISHABLE_KEY=<publishable key from supabase status> .venv/bin/pytest -q tests/test_integration.py`

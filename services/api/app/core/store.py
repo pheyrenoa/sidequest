@@ -84,17 +84,19 @@ def make_store(s: Settings) -> Store:
     return MemoryStore()
 
 
-def check_rate(store: Store, user_id: str, route: str, per_min: int, now: float | None = None) -> None:
-    """Raises 429 with Retry-After when the user is over per_min requests in the trailing minute.
+def check_rate(store: Store, user_id: str, route: str, limit: int, now: float | None = None,
+               window_s: int = 60) -> None:
+    """Raises 429 with Retry-After when the user is over `limit` requests in the trailing window_s seconds.
     Fails open if the store is down: limits protect cost, they shouldn't take the API down with them."""
     now = time.time() if now is None else now
-    window = int(now // 60)
+    window = int(now // window_s)
     try:
-        cur = store.incr(f"rl:{route}:{user_id}:{window}", 120)
+        cur = store.incr(f"rl:{route}:{user_id}:{window}", 2 * window_s)
         prev = store.get(f"rl:{route}:{user_id}:{window - 1}") or 0
     except Exception:
         return
-    weight = 1 - (now % 60) / 60
-    if cur + int(prev) * weight > per_min:
-        raise ApiError(429, "rate_limited", f"Too many requests; limit is {per_min} per minute.",
-                       headers={"Retry-After": str(int(60 - now % 60) + 1)})
+    weight = 1 - (now % window_s) / window_s
+    if cur + int(prev) * weight > limit:
+        per = "minute" if window_s == 60 else "day" if window_s == 86400 else f"{window_s} s"
+        raise ApiError(429, "rate_limited", f"Too many requests; limit is {limit} per {per}.",
+                       headers={"Retry-After": str(int(window_s - now % window_s) + 1)})
