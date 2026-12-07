@@ -96,3 +96,28 @@ cd ml && python3 -m venv .venv && .venv/bin/pip install -e ".[dev,labeling]"
 .venv/bin/python -m sidequest_ml.data.export_seed --labeler phey
 .venv/bin/pytest -q
 ```
+
+After retraining the two-tower model (or editing the catalog), regenerate the serving artifacts. This needs the
+`train` extra; it checks that the numpy towers match torch before writing:
+
+```bash
+cd ml && .venv/bin/python -m sidequest_ml.serving.export
+# → services/api/app/artifacts/towers.npz and supabase/seed/20_quest_vectors.sql
+```
+
+## ML API (FastAPI, `services/api`)
+
+```bash
+cd services/api
+python3.13 -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
+.venv/bin/pytest -q                                   # unit tests (in-memory DB)
+cp ../../.env.example .env                            # fill in the API section only
+.venv/bin/uvicorn app.main:app --reload --port 8000
+```
+
+- `DATABASE_URL`: local `postgresql://postgres:postgres@127.0.0.1:54322/postgres`; hosted: the Supabase
+  session pooler URI (Dashboard → Connect). It's a service-role connection: keep it server-only.
+- `SUPABASE_URL`: tokens are checked against `{SUPABASE_URL}/auth/v1/.well-known/jwks.json`.
+- Without `UPSTASH_REDIS_REST_*` the cache and rate limits are in memory (fine for one local process).
+- Integration test against the local stack (after `supabase db reset`):
+  `INTEGRATION_SUPABASE_URL=http://127.0.0.1:54321 INTEGRATION_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres INTEGRATION_PUBLISHABLE_KEY=<publishable key from supabase status> .venv/bin/pytest -q tests/test_integration.py`

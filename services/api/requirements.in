@@ -1,0 +1,11 @@
+# AI-assisted: Claude Code; reviewed/modified by Phey.
+# Direct dependencies; requirements.txt is the pinned set (pip freeze after installing these).
+fastapi
+uvicorn[standard]
+pydantic-settings
+psycopg[binary,pool]
+pyjwt[crypto]
+upstash-redis
+prometheus-client
+sentry-sdk[fastapi]
+numpy

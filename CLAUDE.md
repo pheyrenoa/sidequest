@@ -80,6 +80,12 @@ The blueprint has been updated for all of these; they're listed here so you neve
   - **Owner decided (2026-12-07): dense MiniLM alone** for neighbor retrieval (`retrieve_neighbors`). Blueprint §12.4 and ITERATIONS.md #2 updated. Hybrid/rerank code stays only as the E5 comparison.
   - Owner task (not urgent): spot-check about 20 Haiku grades so the writeup can state agreement.
 - **D3 validity check tooling:** `simulate validity sample` wrote 50 blind pairs (stratified 16 accept / 16 save / 18 skip by the simulator's answer). The labeling tool has a "Simulator check" queue. `simulate validity report` writes `docs/results/e4_simulator_validity.json`.
+- **Phase 4 started** (`services/api`, FastAPI, Python 3.13 venv):
+  - Endpoints: `/v1/feed` (pgvector top-200 by two-tower → LinUCB α 0.1 + crowd prior 0.5 + β 0.3·q̃ → MMR/caps; top 50 cached 5 min per user + filters + origin, paged by 10; quality-order fallback), `/v1/explain/{rec_id}`, `/v1/events` (idempotent; bandit updates use the context x stored in `recommendations`), `/v1/onboarding`, `/v1/safety/check` (rules layer only, fails closed), `/v1/fresh`, `/internal/generation/enqueue` (X-Internal-Token or admin), `/health`, `/metrics`.
+  - JWT: JWKS (ES256/RS256) or legacy HS256 secret. Upstash REST store for cache + sliding-window limits, in-memory fallback. JSON logs with hashed user ids; error envelope; Sentry optional.
+  - Towers run in numpy from `app/artifacts/towers.npz` (no torch on Render); `ml/.../serving/export.py` writes it plus `supabase/seed/20_quest_vectors.sql` (category, MiniLM embedding, item vector for the 57 catalog quests).
+  - Migration `20261207000100_quest_category.sql`: `quests.category`, and item/user vectors resized to 32-d (E3's dim). **Not on the hosted DB yet:** the owner runs `supabase db push --include-seed`.
+  - Tests: 21 unit (fake repo) + 1 integration against local Supabase (real SQL, ES256 via JWKS), all pass. Local feed latency: uncached p50 15 ms / p95 28 ms, cached about 5 ms (no network; not production numbers).
 - **Phase 5, app foundation** (`apps/mobile`):
   - Expo SDK 58, Expo Router, NativeWind v4, tokens (`src/theme/tokens.js`), fonts.
   - `QuestTicket`, `TabBar`, `PhotoCarousel`, `Sheet` match the mockup (verified at 390 px).
@@ -93,7 +99,7 @@ The blueprint has been updated for all of these; they're listed here so you neve
    - **Safety pipeline:** rules layer DONE. Next: fine-tune the classifier (deberta-v3-small, needs the safety set), then the LLM judge for caution. Then E7.
    - **E5:** done (see above).
    - **Generator:** LoRA SFT (Qwen2.5-1.5B or newer, needs GPU: Colab/DCC/Modal), with grounding, novelty and safety checks, compared against prompting and the Claude API (E6). Ask before spending GPU or API money.
-3. **Phase 4, FastAPI** (`services/api`): endpoints from §10.4 (feed using two-tower + LinUCB + quality, explain, events, safety check, publish with the quality judge, onboarding), JWT via JWKS, Redis cache/limits, Sentry. The key goes in Render env vars.
+3. **Phase 4, FastAPI, remaining:** `POST /v1/quests/publish` (validate, safety, quality judge = paid Claude call, ask first; MiniLM embedding at publish needs a torch-free embedder, e.g. ONNX/fastembed, or a small torch CPU install; item vector via `Towers`, insert with spin-off handling). Then deploy to Render (env vars), cron jobs, a locust run for E9 latency, and a CI workflow.
 4. **Phase 6, screens** in §3 order from the mockup files, wired to Supabase (`apps/mobile/.env` with only `EXPO_PUBLIC_*` keys) and the FastAPI service. Auth is email + password. Accounts are public.
 5. **Phase 7** (polish, offline, web export to Vercel, admin page), then **Phase 8** (E8–E9, `ITERATIONS.md`, README/SETUP/ATTRIBUTION, videos, self-assessment).
 
