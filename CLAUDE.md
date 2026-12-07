@@ -23,7 +23,7 @@ The blueprint has been updated for all of these; they're listed here so you neve
 - **Small catalog is fine.** 199 drafts → 57 published (the owner rejected 141). Don't push for the original 600/800 targets.
 - **E4 simulator model: `claude-haiku-5-5`** (owner asked for the cheapest).
 - **Publish quality judge: `claude-haiku-5-5`** (owner, 2026-12-07), chosen knowing catalog scores came from Sonnet 5.5 (scores not perfectly comparable; ratings dominate from the 4th). Embeddings at publish: ONNX MiniLM via `fastembed` (no torch on Render).
-- **Branch `phase1-data-foundation` pushed; PR #3 into `main` opened 2026-12-07** (owner asked). The owner merges on GitHub; Render deploys from `main`. Still ask before any further push or merge.
+- **PR #3 merged into `main` (2026-12-07).** New work goes on feature branches (now `phase4-ci`); the owner merges PRs on GitHub and Render deploys from `main`. Ask before every push or merge.
 
 ## Environment facts
 - **ML:** `ml/.venv` (Python 3.13). Set up with `pip install -e "ml[dev,labeling,train]"`. Tests: `cd ml && .venv/bin/pytest -q` (59 pass). Scripts read `ANTHROPIC_API_KEY` from the root `.env`.
@@ -85,7 +85,7 @@ The blueprint has been updated for all of these; they're listed here so you neve
   - Endpoints: `/v1/feed` (pgvector top-200 by two-tower → LinUCB α 0.1 + crowd prior 0.5 + β 0.3·q̃ → MMR/caps; top 50 cached 5 min per user + filters + origin, paged by 10; quality-order fallback), `/v1/explain/{rec_id}`, `/v1/events` (idempotent; bandit updates use the context x stored in `recommendations`), `/v1/onboarding`, `/v1/safety/check` (rules layer only, fails closed), `/v1/fresh`, `/internal/generation/enqueue` (X-Internal-Token or admin), `/health`, `/metrics`.
   - JWT: JWKS (ES256/RS256) or legacy HS256 secret. Upstash REST store for cache + sliding-window limits, in-memory fallback. JSON logs with hashed user ids; error envelope; Sentry optional.
   - Towers run in numpy from `app/artifacts/towers.npz` (no torch on Render); `ml/.../serving/export.py` writes it plus `supabase/seed/20_quest_vectors.sql` (category, MiniLM embedding, item vector for the 57 catalog quests).
-  - Migration `20261207000100_quest_category.sql`: `quests.category`, and item/user vectors resized to 32-d (E3's dim). **Not on the hosted DB yet:** the owner runs `supabase db push --include-seed`.
+  - Migration `20261207000100_quest_category.sql`: `quests.category`, and item/user vectors resized to 32-d (E3's dim). Applied to the hosted DB 2026-12-07 (verified: 57/57 quests have category, embedding, 32-d item vector).
   - `POST /v1/quests/publish`: rules safety (unsafe → 422, caution → `in_review`), Haiku 5.5 judge (same rubric + picks category for Anywhere; fails open), ONNX MiniLM embedding (cosine ≥ 0.9999992 vs the catalog's torch embeddings, tested), item vector, one transaction for new user place + quest + photos/cover + safety verdict + `user_new_place` job. Spin-off changed steps computed server-side. 10 publishes/user/day.
   - Tests: 35 unit (fake repo, stub judge, real ONNX check) + 2 integration against local Supabase (real SQL, ES256 via JWKS), all pass. Local feed latency: uncached p50 15 ms / p95 28 ms, cached about 5 ms (no network; not production numbers).
 - **Phase 5, app foundation** (`apps/mobile`):
@@ -101,7 +101,7 @@ The blueprint has been updated for all of these; they're listed here so you neve
    - **Safety pipeline:** rules layer DONE. Next: fine-tune the classifier (deberta-v3-small, needs the safety set), then the LLM judge for caution. Then E7.
    - **E5:** done (see above).
    - **Generator:** LoRA SFT (Qwen2.5-1.5B or newer, needs GPU: Colab/DCC/Modal), with grounding, novelty and safety checks, compared against prompting and the Claude API (E6). Ask before spending GPU or API money.
-3. **Phase 4, FastAPI, remaining:** deploy to Render (env vars; build step `python -m app.embedder` pre-downloads the ONNX model), cron jobs, a locust run for E9 latency, and a CI workflow. Admin review flow for `in_review` quests (S30) and enqueueing a new user place's generation job when its quest is approved.
+3. **Phase 4, FastAPI, remaining:** CI workflow written on `phase4-ci` (ml, api, integration on a throwaway local Supabase, mobile typecheck; not pushed yet). Render web service being deployed by the owner (free plan, Python 3, root `services/api`; DB password reset 2026-12-07, so `DATABASE_URL` uses the new one). Then: scheduled jobs via GitHub Actions calling `/internal/*` (free; skip Render cron), a locust run for E9 latency. Earlier note: deploy to Render (env vars; build step `python -m app.embedder` pre-downloads the ONNX model), cron jobs, a locust run for E9 latency, and a CI workflow. Admin review flow for `in_review` quests (S30) and enqueueing a new user place's generation job when its quest is approved.
 4. **Phase 6, screens** in §3 order from the mockup files, wired to Supabase (`apps/mobile/.env` with only `EXPO_PUBLIC_*` keys) and the FastAPI service. Auth is email + password. Accounts are public.
 5. **Phase 7** (polish, offline, web export to Vercel, admin page), then **Phase 8** (E8–E9, `ITERATIONS.md`, README/SETUP/ATTRIBUTION, videos, self-assessment).
 

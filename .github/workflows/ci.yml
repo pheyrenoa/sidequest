@@ -1,0 +1,101 @@
+# AI-assisted: Claude Code; reviewed/modified by Phey.
+# CI (APP_BLUEPRINT.md §9.1): ML tests, API unit tests (incl. the ONNX-vs-catalog embedding check), an
+# end-to-end run against a throwaway local Supabase (all migrations + seeds, real SQL and JWTs), and the app
+# typecheck. No secrets are needed: nothing here calls paid APIs.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ml:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: ml/pyproject.toml
+      - name: Install (CPU-only torch keeps the download small)
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e "ml[dev,train]"
+      - name: Test
+        working-directory: ml
+        run: pytest -q
+
+  api:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: services/api/requirements.txt
+      - run: pip install -r requirements.txt pytest
+      - uses: actions/cache@v4
+        with:
+          path: services/api/.fastembed_cache
+          key: fastembed-minilm-v1
+      - name: Download the ONNX MiniLM model (enables the embedding check)
+        run: python -m app.embedder
+      - name: Test
+        run: pytest -q
+
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start local Supabase (migrations + seeds)
+        run: |
+          supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor,realtime,postgres-meta
+          supabase status -o env | sed -E 's/^([A-Z_]+)="(.*)"$/SB_\1=\2/' >> "$GITHUB_ENV"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: services/api/requirements.txt
+      - working-directory: services/api
+        run: pip install -r requirements.txt pytest
+      - uses: actions/cache@v4
+        with:
+          path: services/api/.fastembed_cache
+          key: fastembed-minilm-v1
+      - name: End-to-end tests
+        working-directory: services/api
+        run: |
+          python -m app.embedder
+          test -n "$SB_PUBLISHABLE_KEY" && test -n "$SB_DB_URL"   # a skipped test must not pass silently
+          INTEGRATION_SUPABASE_URL="$SB_API_URL" INTEGRATION_DATABASE_URL="$SB_DB_URL" \
+          INTEGRATION_PUBLISHABLE_KEY="$SB_PUBLISHABLE_KEY" pytest -q tests/test_integration.py -rs
+      - if: always()
+        run: supabase stop --no-backup
+
+  mobile:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
