@@ -23,7 +23,7 @@ The blueprint has been updated for all of these; they're listed here so you neve
 - **Small catalog is fine.** 199 drafts → 57 published (the owner rejected 141). Don't push for the original 600/800 targets.
 - **E4 simulator model: `claude-haiku-5-5`** (owner asked for the cheapest).
 - **Publish quality judge: `claude-haiku-5-5`** (owner, 2026-12-07), chosen knowing catalog scores came from Sonnet 5.5 (scores not perfectly comparable; ratings dominate from the 4th). Embeddings at publish: ONNX MiniLM via `fastembed` (no torch on Render).
-- **No PR requirement.** Work happens on branch `phase1-data-foundation` (unmerged, about 16 commits, not pushed). Ask the owner before merging or pushing.
+- **Branch `phase1-data-foundation` pushed; PR #3 into `main` opened 2026-12-07** (owner asked). The owner merges on GitHub; Render deploys from `main`. Still ask before any further push or merge.
 
 ## Environment facts
 - **ML:** `ml/.venv` (Python 3.13). Set up with `pip install -e "ml[dev,labeling,train]"`. Tests: `cd ml && .venv/bin/pytest -q` (59 pass). Scripts read `ANTHROPIC_API_KEY` from the root `.env`.
