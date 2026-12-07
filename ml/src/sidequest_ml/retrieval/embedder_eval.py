@@ -132,6 +132,16 @@ def _summary(rows: list[dict]) -> dict:
     return {m: float(np.nanmean([r[m] for r in rows])) for m in ("recall@5", "ndcg@5", "mrr")}
 
 
+def paired_bootstrap(a: list[dict], b: list[dict], metric: str = "ndcg@5", n: int = 2000, seed: int = 0) -> dict:
+    """95% CI of mean(a − b) over queries, resampling queries (paired: same query in both). AI-assisted (Claude Code)."""
+    d = np.array([x[metric] - y[metric] for x, y in zip(a, b)])
+    d = d[~np.isnan(d)]
+    rng = np.random.default_rng(seed)
+    boots = d[rng.integers(0, len(d), (n, len(d)))].mean(axis=1)
+    lo, hi = np.percentile(boots, [2.5, 97.5])
+    return {"diff": float(d.mean()), "lo": float(lo), "hi": float(hi)}
+
+
 def run(models: tuple[str, ...] = tuple(EMBEDDERS)) -> dict:
     places = {p["source_ref"]: p for p in load_places()}
     grades = {g["qid"]: g["grades"] for g in read_jsonl(GRADES)}
@@ -171,10 +181,15 @@ def run(models: tuple[str, ...] = tuple(EMBEDDERS)) -> dict:
     results = {name: _summary(rows) for name, rows in per.items()}
     for name, r in results.items():
         print(f"{name:26s} R@5={r['recall@5']:.3f} nDCG@5={r['ndcg@5']:.3f} MRR={r['mrr']:.3f}")
+    best = max(results, key=lambda n: results[n]["ndcg@5"])
+    vs_best = {n: paired_bootstrap(per[best], per[n]) for n in per if n != best}
+    print(f"best by nDCG@5: {best}; 95% CI of (best - other) nDCG@5:")
+    for n, ci in vs_best.items():
+        print(f"  {n:26s} {ci['diff']:+.3f} [{ci['lo']:+.3f}, {ci['hi']:+.3f}]")
     all_g = [g for q in queries for g in grades[q["qid"]].values()]
     out = {"queries": len(queries), "candidates": len(all_g), "grade_distribution": dict(Counter(all_g)),
            "judge_model": JUDGE_MODEL, "prompt_version": PROMPT_VERSION, "k": K, "rerank_top": RERANK_TOP,
-           "results": results,
+           "results": results, "best": best, "best_minus_other_ndcg5_ci95": vs_best,
            "notes": "Relevance = LLM-graded companion-stop fit (2 = relevant). Human spot-check of the grades: pending."}
     _write("e5_retrieval.json", out)
     return out
