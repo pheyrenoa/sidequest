@@ -1,12 +1,13 @@
 # AI-assisted: Claude Code; reviewed/modified by Phey.
-"""Hybrid retrieval of neighbor places for the generator (APP_BLUEPRINT.md §12.4 (a)).
+"""Neighbor-place retrieval for the generator (APP_BLUEPRINT.md §12.4 (a)).
 
-    geo filter (600 m) → BM25 + dense similarity → reciprocal rank fusion (k = 60)
-    → cross-encoder rerank (ms-marco-MiniLM-L-6-v2) of the top 30 → top 4
+Production path (chosen by E5, docs/ITERATIONS.md #2): geo filter (600 m) → dense MiniLM similarity → top 4.
+`retrieve_neighbors` below; in the API/worker the dense step is pgvector over `places.embedding`.
 
-This module is the offline/eval version. In production BM25 is Postgres `ts_rank_cd` and dense is pgvector, with
-the same fusion and rerank. Embedding models need their own prefixes (e5: "query: "/"passage: ", bge: a query
-instruction), handled in EMBEDDERS."""
+The BM25, reciprocal-rank-fusion and cross-encoder pieces stay here because E5 compares against them: on 150
+LLM-graded queries every hybrid and hybrid+rerank variant scored *below* dense MiniLM alone (nDCG@5 0.50–0.52 vs
+0.556). Embedding models need their own prefixes (e5: "query: "/"passage: ", bge: a query instruction), handled
+in EMBEDDERS."""
 from __future__ import annotations
 
 import math
@@ -20,6 +21,7 @@ from ..data.places import haversine_m
 from ..taxonomy import CATEGORIES
 
 RADIUS_M = 600
+TOP_NEIGHBORS = 4
 RRF_K = 60
 RERANK_TOP = 30
 CROSS_ENCODER = "cross-encoder/ms-marco-MiniLM-L-6-v2"
@@ -63,6 +65,20 @@ def neighbors(target: dict, places: list[dict], radius_m: float = RADIUS_M, cap:
     out.sort(key=lambda t: t[0])
     return [p for _, p in out[:cap]]
 
+
+
+def retrieve_neighbors(target: dict, places: list[dict], embed, top: int = TOP_NEIGHBORS,
+                       radius_m: float = RADIUS_M) -> list[dict]:
+    """Production neighbor retrieval: places within radius_m, ordered by MiniLM cosine similarity to the target.
+
+    `embed(texts) -> np.ndarray` must return L2-normalized MiniLM vectors (EMBEDDERS["minilm"], no prefixes).
+    AI-assisted (Claude Code)."""
+    cands = neighbors(target, places, radius_m)
+    if not cands:
+        return []
+    vecs = embed([place_text(target)] + [place_text(p) for p in cands])
+    sims = vecs[1:] @ vecs[0]
+    return [cands[i] for i in np.argsort(-sims, kind="stable")[:top]]
 
 # ---------------------------------------------------------------- BM25 (Robertson & Zaragoza)
 _TOKEN = re.compile(r"[a-z0-9]+")

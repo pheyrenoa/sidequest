@@ -47,3 +47,29 @@ ship w = 0.5 (highest reward). Larger w trades a little reward for more category
 - The simulator's validity check against human judgments (blueprint D3) is still pending.
 
 Raw numbers: `docs/results/e4_simulation.json`; figure: `docs/results/figures/e4_cumulative_reward.png`.
+
+## 2. Neighbor retrieval: dense MiniLM instead of hybrid + rerank (E5, 2026-12-07)
+
+**What E5 showed.** 150 target places, 4,085 neighbors within 600 m, each graded 0/1/2 as a companion stop by
+Claude Haiku 5.5 (`data/labels/retrieval/llm_grades.jsonl`). The planned pipeline (BM25 + dense → RRF → cross-encoder
+rerank) lost to dense similarity alone, for all three embedders:
+
+| retriever (MiniLM) | Recall@5 | nDCG@5 | MRR |
+|---|---|---|---|
+| hybrid + rerank (planned) | 0.384 | 0.502 | 0.395 |
+| hybrid (BM25 + dense, RRF) | 0.367 | 0.514 | 0.420 |
+| BM25 alone | 0.356 | 0.498 | 0.384 |
+| **dense alone** | **0.458** | **0.556** | **0.447** |
+
+Paired bootstrap over queries, dense MiniLM minus planned pipeline, nDCG@5: +0.054 [95% CI +0.023, +0.085].
+Embedder choice: MiniLM 0.556, e5-small 0.535 (CI of the gap includes 0), bge-small 0.528.
+
+**Diagnosis.** BM25 rewards neighbors that share words with the target (another café next to a café), which the rubric
+grades 0: near-duplicates add nothing to an outing. The ms-marco cross-encoder was trained to match questions to
+answer passages, not to judge whether two places complement each other.
+
+**Change.** Production neighbor retrieval is geo filter → dense MiniLM → top 4 (`retrieval/hybrid.py`
+`retrieve_neighbors`; blueprint §12.4). The hybrid and rerank code stays as the E5 comparison.
+
+**Caveats.** Relevance grades come from an LLM, not people; a human spot-check of about 20 grades is pending. The
+eval measures neighbor ranking only; E6 will show whether the change affects generated-quest quality.

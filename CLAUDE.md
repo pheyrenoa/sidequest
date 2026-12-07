@@ -77,7 +77,7 @@ The blueprint has been updated for all of these; they're listed here so you neve
 - **E5 done** (`ml/src/sidequest_ml/retrieval/`, `docs/results/e5_retrieval.json`): 150 target places, 4,085 neighbors within 600 m, graded 0/1/2 by Haiku 5.5 (about $0.045; grades committed in `data/labels/retrieval/llm_grades.jsonl`; 537 are 2s, and 16 queries have no 2).
   - nDCG@5: **dense MiniLM 0.556** (best), e5-small 0.535, bge-small 0.528, BM25 0.498, random 0.484, nearest-first 0.460. Every hybrid (BM25+dense RRF) and hybrid+rerank is *worse* than dense alone (0.50–0.52); the paired-bootstrap 95% CIs exclude 0 for all of them except e5-small.
   - Why (likely): BM25 rewards same-category near-duplicates, which the rubric grades 0; the ms-marco cross-encoder is trained on question→passage, not "good companion stop".
-  - **Owner decision pending:** §12.4 says neighbor retrieval = BM25+dense+RRF+rerank. The data says use dense MiniLM alone (or tune fusion weights). Don't change the blueprint until the owner decides.
+  - **Owner decided (2026-12-07): dense MiniLM alone** for neighbor retrieval (`retrieve_neighbors`). Blueprint §12.4 and ITERATIONS.md #2 updated. Hybrid/rerank code stays only as the E5 comparison.
   - Owner task (not urgent): spot-check about 20 Haiku grades so the writeup can state agreement.
 - **D3 validity check tooling:** `simulate validity sample` wrote 50 blind pairs (stratified 16 accept / 16 save / 18 skip by the simulator's answer). The labeling tool has a "Simulator check" queue. `simulate validity report` writes `docs/results/e4_simulator_validity.json`.
 - **Phase 5, app foundation** (`apps/mobile`):
@@ -91,7 +91,7 @@ The blueprint has been updated for all of these; they're listed here so you neve
 2. **Phase 3, generator + safety** (blueprint §12.3–12.5):
    - **Safety set (owner):** copy `data/labels/safety_handwritten_template.csv` to `data/labels/safety_handwritten.csv`, write about 300 unsafe/caution examples (plus some safe hard negatives), and run `python -m sidequest_ml.data.safety_set handwritten data/labels/safety_handwritten.csv`. Then `safety_set generate` (Claude API, ask for approval and state the cost first), label in the tool's Safety queue, and `safety_set build`. All 199 catalog labels are "safe", so caution/unsafe examples must come from this set.
    - **Safety pipeline:** rules layer DONE. Next: fine-tune the classifier (deberta-v3-small, needs the safety set), then the LLM judge for caution. Then E7.
-   - **E5:** done (see above); waiting on the owner's retrieval decision.
+   - **E5:** done (see above).
    - **Generator:** LoRA SFT (Qwen2.5-1.5B or newer, needs GPU: Colab/DCC/Modal), with grounding, novelty and safety checks, compared against prompting and the Claude API (E6). Ask before spending GPU or API money.
 3. **Phase 4, FastAPI** (`services/api`): endpoints from §10.4 (feed using two-tower + LinUCB + quality, explain, events, safety check, publish with the quality judge, onboarding), JWT via JWKS, Redis cache/limits, Sentry. The key goes in Render env vars.
 4. **Phase 6, screens** in §3 order from the mockup files, wired to Supabase (`apps/mobile/.env` with only `EXPO_PUBLIC_*` keys) and the FastAPI service. Auth is email + password. Accounts are public.

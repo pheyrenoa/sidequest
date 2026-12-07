@@ -719,10 +719,10 @@ ratings should count more than the model's opinion.
 3. **Gap-fill:** a weekly job computes supply vs demand per (1 km grid cell × category) cell (Anywhere quests form their own cell per category), where supply = live quests and demand = impressions + saves from the event log (or simulated sessions pre-launch). The 5 most under-supplied cells enqueue their least-covered places (`reason=gap_fill`).
 
 **Per-job pipeline:**
-- **Context retrieval** (`retrieval/hybrid.py`), with the target place as the query:
-  - (a) **neighbor places** for multi-stop quests: geo filter (600 m radius) → BM25 (`ts_rank_cd` on category + description keywords) + dense pgvector similarity → **reciprocal rank fusion** (k = 60) → cross-encoder rerank (`ms-marco-MiniLM-L-6-v2`) of the top 30 → top 4.
+- **Context retrieval** (`retrieval/hybrid.py` `retrieve_neighbors`), with the target place as the query:
+  - (a) **neighbor places** for multi-stop quests: geo filter (600 m radius) → dense MiniLM similarity (pgvector) → top 4. *Changed after E5 (owner decision, 2026-12-07; ITERATIONS.md #2):* the originally planned BM25 + dense → RRF (k = 60) → cross-encoder rerank scored lower than dense alone, so it remains only as an E5 comparison.
   - (b) **existing quests**, user-posted and previously generated alike: all quests at or near the place, plus the top-8 most similar quests city-wide by embedding. These are passed as "already exists, don't repeat" context, and the 2 highest-rated user quests among them are used as **style examples**. This is how generation is conditioned on "what quests exist today".
-- **Embedding model selection** (`retrieval/embedder_eval.py`): compare `all-MiniLM-L6-v2`, `bge-small-en-v1.5`, and `e5-small-v2` on a **150-query retrieval eval set** (query = a target place; relevant = neighbor places and existing quests a labeler marked as appropriate context). Metrics: Recall@5, nDCG@5, MRR. The winner is used everywhere (quests, places, search, novelty).
+- **Embedding model selection** (`retrieval/embedder_eval.py`): compare `all-MiniLM-L6-v2`, `bge-small-en-v1.5`, and `e5-small-v2` on a **150-query retrieval eval set** (query = a target place; relevant = neighbor places and existing quests a labeler marked as appropriate context). Metrics: Recall@5, nDCG@5, MRR. The winner is used everywhere (quests, places, search, novelty). **Result:** `all-MiniLM-L6-v2` (nDCG@5 0.556 vs e5-small 0.535, bge-small 0.528; `docs/results/e5_retrieval.json`).
 - **Generator model:** a small open instruct LM (default **Qwen2.5-1.5B-Instruct**; check at build time for a better ≤ 3B instruct model) with **LoRA SFT** on D4 (r = 16, α = 32, dropout 0.05, target q/k/v/o proj; 3 epochs; lr 2e-4 cosine). Output is constrained to the JSON schema (guided decoding with `outlines` or post-hoc validate + 1 repair retry). Sampling: temperature 0.8, top-p 0.9, **4 candidates per place**. Because there's no user waiting, jobs run as **batched inference** on Modal (one container processes the whole queue), which is cheaper and avoids cold-start pain.
 - **Checks, in order:** schema → **grounding** (every named place ∈ retrieved set) → **safety** (§12.3) → **novelty** (max cosine to any existing quest < 0.85, and < 0.80 to quests at the same place) → MMR among survivors → keep **≤ 2 per place**. Candidates that fail are logged with the failing check (feeds the S28 How it works run stats and error analysis).
 - **Publish:** `source=ai`, `status=published`, quality judge score, embedding + item_vector computed → immediately rankable. Per-run cap: 40 published quests. The feed caps AI quests at 4 per 10 (§5 S10).
@@ -732,7 +732,7 @@ ratings should count more than the model's opinion.
 - **Ops:** the queue is a Postgres table (`generation_jobs`, polled with `SELECT … FOR UPDATE SKIP LOCKED`); schedules run as Render cron jobs; the admin "Run now" button (S30) enqueues jobs directly.
 
 ### 12.5 Multi-stage pipeline (what the "pipeline" rubric item points at)
-`catalog diff / user-post / gap-fill trigger → hybrid retriever (neighbors + existing quests) → generator (LoRA LM) → schema + grounding validator → safety (rules → classifier → judge) → embedding model → novelty filter vs existing quests → item tower → candidate pool → two-tower + LinUCB ranking in the feed → engagement → auto-retirement + next SFT round`. Published AI quests become recommendable immediately. AI quests are also written for **Anywhere** (no place) when a category is under-supplied; those skip place retrieval and use existing Anywhere quests as context (their item_vector is computed on publish).
+`catalog diff / user-post / gap-fill trigger → retriever (geo + dense MiniLM neighbors, existing quests) → generator (LoRA LM) → schema + grounding validator → safety (rules → classifier → judge) → embedding model → novelty filter vs existing quests → item tower → candidate pool → two-tower + LinUCB ranking in the feed → engagement → auto-retirement + next SFT round`. Published AI quests become recommendable immediately. AI quests are also written for **Anywhere** (no place) when a category is under-supplied; those skip place retrieval and use existing Anywhere quests as context (their item_vector is computed on publish).
 
 ### 12.6 Evaluation plan (all results → `docs/results/`, surfaced in README + S28 How it works)
 
@@ -881,7 +881,7 @@ iPhone + Android in Expo Go, plus web at 390 and 1280 widths. Feed scrolls at 60
 | 2 | Solo project ⚠A1 | 10 | — |
 | 3 | Deployed model as functional web app | 10 | Expo web export on Vercel + Expo Go app, `apps/mobile` |
 | 4 | Production-grade deployment (≥ 2 considerations) | 10 | §9.7 table, `core/ratelimit.py`, `core/cache.py`, Sentry, `docs/results/production.md` |
-| 5 | RAG with a custom retrieval pipeline (embedder selection with comparison + hybrid search + reranking) | 10 | `retrieval/`, E5 results |
+| 5 | RAG with a custom retrieval pipeline (embedder selection with comparison; hybrid search + reranking evaluated and rejected by E5) | 10 | `retrieval/`, E5 results |
 | 6 | Simulation-based evaluation | 7 | `simulation/`, E4 |
 | 7 | Fine-tuned transformer LM | 7 | `training/sft_generator.py`, E6 |
 | 8 | Guardrails with ≥ 2 techniques + impact | 7 | `services/safety`, `models/safety_classifier.py`, E7 |
