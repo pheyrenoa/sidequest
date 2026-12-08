@@ -67,8 +67,10 @@ Both pass through one safety system." Show the repo layout: `ml/`, `services/api
 - **LoRA:** the base weights stay frozen; each attention projection gets a low-rank update B·A (rank 16, α 32),
   so about 0.3% of the parameters train, on a free T4 GPU.
 - **Training data:** distilled from Haiku drafts the judge scored ≥ 4, with test places held out.
-- **E6:** ⏳ fill in from `docs/results/e6_generator.json` (validity, grounding, safety, novelty, quality, LoRA vs
-  prompting vs Claude).
+- **E6:** the base Qwen model almost never produces our schema (0–5% valid, even with few-shot or chain-of-thought).
+  LoRA raises that to 46% valid and 29% fully published, about 10× the best prompting. Claude Haiku is still better
+  (78% valid, 46% published, quality 2.9 vs 2.1), so production uses Haiku and LoRA stays an option. Show the E6
+  table in the README.
 - **Pipeline:** run `python -m sidequest_ml.generator.pipeline --places 3` on screen, or show its output: schema →
   grounding → safety → novelty → quality → SQL for human review.
 

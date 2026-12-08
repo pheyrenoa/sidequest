@@ -97,7 +97,17 @@ Caveat: Yelp items without text have only category and price, so the "no text" r
 
 Hybrid search and reranking made results *worse*, so production uses dense retrieval alone (ITERATIONS.md #2).
 
-**E6: generator comparison** (42 held-out prompts × 4 samples; validity, grounding, safety, novelty, Haiku quality, diversity, throughput): _results are being added after the GPU run_ ([`e6_generator.json`](docs/results/)).
+**E6: generator comparison** (42 held-out places × 4 samples = 168 per row; each check is applied in order, so a sample that fails one fails all later ones; [`e6_generator.json`](docs/results/e6_generator.json))
+
+| Generator | Schema-valid | Grounded | Published* | Quality (1–5, Haiku judge) | Distinct-2 | Quests/min |
+|---|---|---|---|---|---|---|
+| Qwen2.5-1.5B zero-shot | 0.000 | 0.000 | 0.000 | – | – | 9.1 |
+| Qwen2.5-1.5B few-shot | 0.036 | 0.024 | 0.024 | 2.00 | 0.92 | 8.0 |
+| Qwen2.5-1.5B chain-of-thought | 0.054 | 0.036 | 0.030 | 1.78 | 0.95 | 4.2 |
+| **Qwen2.5-1.5B + LoRA (ours)** | **0.458** | **0.327** | **0.292** | 2.05 | 0.76 | 7.5 |
+| Claude Haiku 5.5 few-shot | 0.780 | 0.476 | 0.464 | 2.94 | 0.56 | 13.1 |
+
+\*Passes schema → grounding → safety → novelty. Fine-tuning raised the published rate about 10× over the best prompting of the same base model (0.29 vs 0.03): the base model writes JSON but invents its own field names and values. Claude Haiku is still better on every check except diversity, so the production pipeline uses Haiku and keeps LoRA as an option. Haiku's main failure is grounding (51 of 168 samples name a place that is not in the prompt). Local throughput is a Colab T4 GPU; Claude is wall time with 6 parallel requests. Training curve: [`generator_training.json`](docs/results/generator_training.json) (best validation loss 1.128 at epoch 2).
 
 **E7: safety layers** (300 held-out test quests; unsafe pass-through is the share of unsafe quests that would be published)
 
@@ -109,7 +119,7 @@ Hybrid search and reranking made results *worse*, so production uses dense retri
 
 Caveat: 205 of the 300 test labels are Claude Sonnet 5.5's (blind, same rubric); the author labeled the other 95. On a 19-item spot check, author–AI agreement was κ = 0.68 ([DATASET.md](docs/DATASET.md)).
 
-**E8: error analysis** ([`e8_failures.md`](docs/results/e8_failures.md)). The two-tower is weakest for users with long histories (Recall@20 falls from 0.17 to 0.09) and on tail items (0.04 vs 0.21 for head items). Most safety errors are caution quests blocked as unsafe (34 of 43); that is the cautious direction by design.
+**E8: error analysis** ([`e8_failures.md`](docs/results/e8_failures.md)). The two-tower is weakest for users with long histories (Recall@20 falls from 0.17 to 0.09) and on tail items (0.04 vs 0.21 for head items). Most safety errors are caution quests blocked as unsafe (34 of 43); that is the cautious direction by design. For the generator, the LoRA model's main failure is invalid output (91 of 168 samples), then ungrounded places (22).
 
 ![E8 recommender segments](docs/results/figures/e8_recommender_segments.png)
 
