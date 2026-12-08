@@ -10,8 +10,10 @@ import { QuestTicket } from "@/components/QuestTicket";
 import { BackButton, PrimaryButton, SecondaryButton } from "@/components/ui";
 import { logEvent, type Card } from "@/lib/api";
 import { feedStore } from "@/lib/feedStore";
+import { useSession } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 import { toTicket } from "@/lib/ticket";
+import { getStatus, rate, setStatus } from "@/lib/userQuests";
 import { colors, fonts } from "@/theme/tokens";
 
 type Detail = Card & { steps: string[]; needs: string[]; author?: string | null;
@@ -24,6 +26,7 @@ export default function QuestDetail() {
   const [saved, setSaved] = useState(false);
   const [rating, setRating] = useState(0);
   const [failed, setFailed] = useState(false);
+  const uid = useSession().session?.user.id;
   const recId = feedStore.recId();
   const position = feedStore.position(id);
   const ctx = recId && position != null ? { rec_id: recId, position } : {};
@@ -45,6 +48,15 @@ export default function QuestDetail() {
     })();
     logEvent(id, "open", ctx);
   }, [id]);
+
+  // Restore the user's saved / in-progress state for this quest.
+  useEffect(() => {
+    if (!uid) return;
+    getStatus(uid, id).then((r) => {
+      if (r?.status === "active") setState("active");
+      if (r?.status === "saved") setSaved(true);
+    });
+  }, [id, uid]);
 
   if (!q && failed) return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, padding: 20 }}>
@@ -152,15 +164,15 @@ export default function QuestDetail() {
                 ))}
               </View>
               <View style={{ flexDirection: "row", gap: 10 }}>
-                <SecondaryButton label="Abandon" onPress={() => { logEvent(q.id, "abandon", ctx); setState("idle"); }} style={{ flex: 1 }} />
+                <SecondaryButton label="Abandon" onPress={() => { logEvent(q.id, "abandon", ctx); if (uid) setStatus(uid, q.id, saved ? "saved" : null); setState("idle"); }} style={{ flex: 1 }} />
                 <PrimaryButton label="Mark complete" disabled={!rating}
-                  onPress={() => { logEvent(q.id, "complete", { ...ctx, value: rating }); setState("done"); }} style={{ flex: 1.4 }} />
+                  onPress={() => { logEvent(q.id, "complete", { ...ctx, value: rating }); if (uid) { setStatus(uid, q.id, "completed"); if (rating) rate(uid, q.id, rating); } setState("done"); }} style={{ flex: 1.4 }} />
               </View>
             </>
           ) : (
             <View style={{ flexDirection: "row", gap: 10 }}>
-              <SecondaryButton label={saved ? "Saved" : "Save"} onPress={() => { logEvent(q.id, saved ? "unsave" : "save", ctx); setSaved(!saved); }} style={{ flex: 1 }} />
-              <PrimaryButton label="Start quest" onPress={() => { logEvent(q.id, "accept", ctx); setState("active"); }} style={{ flex: 1.4 }} />
+              <SecondaryButton label={saved ? "Saved" : "Save"} onPress={() => { logEvent(q.id, saved ? "unsave" : "save", ctx); if (uid) setStatus(uid, q.id, saved ? null : "saved"); setSaved(!saved); }} style={{ flex: 1 }} />
+              <PrimaryButton label="Start quest" onPress={() => { logEvent(q.id, "accept", ctx); if (uid) setStatus(uid, q.id, "active"); setState("active"); }} style={{ flex: 1.4 }} />
             </View>
           )}
         </View>

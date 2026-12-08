@@ -195,6 +195,8 @@ cd dist && npx vercel link --yes --project sidequest && npx vercel deploy --prod
 
 The build is a single-page app; `vercel.json` sends every path to `index.html`. Vercel's uploader skips folders
 named `node_modules`, which is where Expo puts font files, so the build script moves them to `assets/nm`.
+Deploys are manual: the root `vercel.json` turns off Vercel's automatic deploys from GitHub, because those build from the
+repo root, produce no app, and would replace the live site.
 
 ## API deploy (Render)
 
