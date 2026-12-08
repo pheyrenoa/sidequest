@@ -1,7 +1,12 @@
-// AI-assisted: Claude Code; reviewed/modified by Phey.
-// Entry: goes to the feed for now. Phase 6 adds the auth check (signed out → Landing S01).
+// AI-assisted: Claude Code (Opus 5.5). Entry: signed out (or no username yet) → sign-in, otherwise the feed.
 import { Redirect } from "expo-router";
+import { ActivityIndicator, View } from "react-native";
+
+import { useSession } from "@/lib/session";
+import { colors } from "@/theme/tokens";
 
 export default function Index() {
-  return <Redirect href="/feed" />;
+  const { session, profile, loading } = useSession();
+  if (loading) return <View style={{ flex: 1, backgroundColor: colors.bg }}><ActivityIndicator color={colors.primary} style={{ marginTop: 80 }} /></View>;
+  return <Redirect href={session && profile ? "/feed" : "/sign-in"} />;
 }
