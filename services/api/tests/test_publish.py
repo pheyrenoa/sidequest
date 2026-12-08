@@ -161,3 +161,32 @@ def test_admin_review_flow(client, repo, monkeypatch):
     assert gone["status"] == "removed"
     assert client.post("/v1/admin/quests/00000000-0000-0000-0000-00000000ffff/approve").status_code == 404
     assert client.get("/v1/admin/generation-runs").json() == {"items": []}
+
+
+def test_publish_survives_embedder_failure(client, repo):
+    # AI-assisted: Claude Code (Opus 5.5). A broken embedder must not 500: store the quest for review, no vectors.
+    def boom(texts):
+        raise RuntimeError("model files missing")
+    client.app.state.embedder.embed = boom
+    r = pub(client)
+    assert r.status_code == 201, r.text
+    assert r.json()["status"] == "in_review"
+    q = repo.inserted[-1]
+    assert q["embedding"] is None and q["item_vector"] is None
+
+
+def test_judge_fails_open_on_any_error():
+    # AI-assisted: Claude Code (Opus 5.5). e.g. missing credentials raise TypeError, not anthropic.APIError.
+    j = QualityJudge("test-key")
+    j.client = SimpleNamespace(messages=SimpleNamespace(create=lambda **kw: (_ for _ in ()).throw(TypeError("no auth"))))
+    assert j.judge(BASE, None) is None
+
+
+def test_unhandled_error_keeps_cors_headers(client):
+    # AI-assisted: Claude Code (Opus 5.5). A 500 must carry CORS headers, or browsers report "Failed to fetch".
+    def boom(*a, **kw):
+        raise RuntimeError("db down")
+    client.app.state.repo.insert_user_quest = boom
+    r = client.post("/v1/quests/publish", json=BASE, headers={"Origin": "https://sidequest-pi-snowy.vercel.app"})
+    assert r.status_code == 500 and r.json()["error"]["code"] == "internal_error"
+    assert r.headers.get("access-control-allow-origin")

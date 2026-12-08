@@ -114,6 +114,12 @@ def health(request: Request, s: Annotated[Settings, Depends(get_settings)], deep
             out["db"] = "ok"
         except Exception:
             out |= {"status": "degraded", "db": "error"}
+        out["judge_key"] = bool(s.anthropic_api_key)  # whether the publish quality judge can run (never the key)
+        try:
+            request.app.state.embedder.embed(["health check"])
+            out["embedder"] = "ok"
+        except Exception as e:
+            out |= {"status": "degraded", "embedder": f"error: {type(e).__name__}"}
     return out
 
 

@@ -127,17 +127,24 @@ def publish(body: PublishIn,
     category = pick_category(place, verdict, body.tags)
 
     # -- embedding + item vector
+    # If embedding fails, still store the quest but send it to review (it can't be ranked without vectors).
     towers: Towers = rk.towers
-    embedding = emb.embed([quest_text(q)])[0]
-    item_vector = towers.item_vector(embedding, category, body.price_tier)
+    try:
+        embedding = emb.embed([quest_text(q)])[0]
+        item_vector = towers.item_vector(embedding, category, body.price_tier)
+    except Exception:
+        log.exception("embedding failed")
+        FALLBACK_TOTAL.labels("embedder").inc()
+        embedding = item_vector = None
 
     row = rp.insert_user_quest(q | {
         "author_id": user.id, "parent_quest_id": str(body.parent_quest_id) if body.parent_quest_id else None,
-        "changed_steps": changed, "status": "in_review" if label == "caution" else "published",
+        "changed_steps": changed, "status": "in_review" if label == "caution" or embedding is None else "published",
         "safety_label": label, "safety_layers": {"rules": {"label": label, "reasons": reasons}},
         "safety_version": SAFETY_VERSION, "xp": xp_for(body.est_minutes, "medium"),
         "quality_score": verdict["score"] if verdict else None, "quality_model": jd.model if verdict else None,
-        "category": category, "embedding": embedding.tolist(), "item_vector": item_vector.tolist(),
+        "category": category, "embedding": embedding.tolist() if embedding is not None else None,
+        "item_vector": item_vector.tolist() if item_vector is not None else None,
         "tags": sorted(set(body.tags) | {category}), "generator_version": s.generator_version,
         "new_place": (q["new_place"] | {"ref": uuid.uuid4().hex[:12]}) if body.new_place else None})
     rk.invalidate(user.id)

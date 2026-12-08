@@ -53,6 +53,6 @@ class QualityJudge:
                 return None
             out = json.loads(next(b.text for b in msg.content if b.type == "text"))
             return out if out.get("score") in (1, 2, 3, 4, 5) else None
-        except (anthropic.APIError, json.JSONDecodeError, StopIteration) as e:
-            log.warning("judge failed: %s", e)
+        except Exception as e:  # fails open on anything (API error, bad JSON, missing credentials)
+            log.warning("judge failed: %s: %s", type(e).__name__, e)
             return None

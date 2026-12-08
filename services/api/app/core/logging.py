@@ -8,6 +8,8 @@ import logging
 import time
 import uuid
 
+from starlette.responses import JSONResponse
+
 from starlette.middleware.base import BaseHTTPMiddleware
 
 from .metrics import REQUEST_LATENCY
@@ -50,6 +52,11 @@ class RequestLogMiddleware(BaseHTTPMiddleware):
             status = response.status_code
             response.headers["x-request-id"] = rid
             return response
+        except Exception:
+            # Answer here, inside the CORS middleware, so browsers see the error instead of "Failed to fetch".
+            self.log.exception("unhandled error")
+            return JSONResponse({"error": {"code": "internal_error", "message": "Something went wrong.", "request_id": rid}},
+                                status_code=500, headers={"x-request-id": rid})
         finally:
             ms = (time.perf_counter() - t0) * 1000
             route = request.scope.get("route")

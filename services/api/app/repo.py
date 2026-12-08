@@ -55,7 +55,9 @@ class Repo(Protocol):
     def generation_runs(self, limit: int) -> list[dict]: ...
 
 
-def vec_literal(v) -> str:
+def vec_literal(v) -> str | None:
+    if v is None:
+        return None
     return "[" + ",".join(f"{float(x):.6f}" for x in v) + "]"
 
 
