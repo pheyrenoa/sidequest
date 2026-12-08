@@ -15,7 +15,7 @@ import { toTicket } from "@/lib/ticket";
 import { colors, fonts } from "@/theme/tokens";
 
 type Detail = Card & { steps: string[]; needs: string[]; author?: string | null;
-  place?: { name: string; lat: number; lng: number; address: string | null } | null };
+  place?: { name: string; address: string | null } | null };
 
 export default function QuestDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -23,33 +23,43 @@ export default function QuestDetail() {
   const [state, setState] = useState<"idle" | "active" | "done">("idle");
   const [saved, setSaved] = useState(false);
   const [rating, setRating] = useState(0);
+  const [failed, setFailed] = useState(false);
   const recId = feedStore.recId();
   const position = feedStore.position(id);
   const ctx = recId && position != null ? { rec_id: recId, position } : {};
 
   useEffect(() => {
     (async () => {
-      const { data } = await supabase.from("quests")
-        .select("id, serial_no, title, hook, steps, needs, anywhere, place_id, est_minutes, price_tier, setting, group_size, source, xp, avg_rating, log_count, category, cover_photo_id, author:profiles(username), place:places(name, lat, lng, address)")
+      const { data, error } = await supabase.from("quests")
+        .select("id, serial_no, title, hook, steps, needs, anywhere, place_id, est_minutes, price_tier, setting, group_size, source, xp, avg_rating, log_count, category, cover_photo_id, author:profiles!quests_author_id_fkey(username), place:places(name, address)")
         .eq("id", id).maybeSingle();
       if (data) {
         const d = data as unknown as Detail & { author: { username: string } | null };
         const base = feedStore.get(id);
         setQ({ ...d, place_name: d.place?.name ?? null, distance_mi: base?.distance_mi ?? null,
           author: d.author?.username ?? null });
+      } else {
+        if (error) console.warn("quest load failed", error.message);
+        setFailed(true);
       }
     })();
     logEvent(id, "open", ctx);
   }, [id]);
 
+  if (!q && failed) return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, padding: 20 }}>
+      <BackButton onPress={() => (router.canGoBack() ? router.back() : router.replace("/feed"))} />
+      <Text style={{ marginTop: 24, fontSize: 16, color: colors.ink }}>This quest isn't available right now.</Text>
+    </SafeAreaView>
+  );
   if (!q) return <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}><ActivityIndicator color={colors.primary} style={{ marginTop: 80 }} /></SafeAreaView>;
 
   const by = q.source === "user" && q.author ? `@${q.author}` : undefined;
   const openMaps = () => {
     if (!q.place) return;
-    const label = encodeURIComponent(q.place.name);
-    const url = Platform.OS === "ios" ? `http://maps.apple.com/?q=${label}&ll=${q.place.lat},${q.place.lng}`
-      : `https://www.google.com/maps/search/?api=1&query=${q.place.lat},${q.place.lng}`;
+    const query = encodeURIComponent(`${q.place.name}, ${q.place.address ?? "Durham, NC"}`);
+    const url = Platform.OS === "ios" ? `http://maps.apple.com/?q=${query}`
+      : `https://www.google.com/maps/search/?api=1&query=${query}`;
     Linking.openURL(url);
   };
 
