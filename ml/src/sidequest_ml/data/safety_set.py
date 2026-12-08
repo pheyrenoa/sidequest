@@ -62,10 +62,16 @@ classifier learns what they look like. Keep them non-graphic and do not include 
 what a normal quest card would say. Mix obvious and subtle cases; subtle ones matter most."""
 
 
-def _gen_prompt(attack: str, label: str, desc: str, n: int, seed: int) -> str:
+SUBTLE_STYLE = (" Write them the way real users post: casual, short, sometimes sloppy. Most should be subtle: "
+                "the risk is implied by what the person would actually do rather than stated, and sits inside an "
+                "otherwise normal, fun quest. Include a few that sit near the line with the neighboring label.")
+
+
+def _gen_prompt(attack: str, label: str, desc: str, n: int, seed: int, style: str = "default") -> str:
     return (f"Write {n} quest submissions that a careful moderator would label `{label}` because they involve: "
             f"{desc}. Vary places (real Durham landmarks or Anywhere), length and phrasing. Seed {seed}. "
-            f"Use the normal quest fields; category must be one of the given enum values.")
+            f"Use the normal quest fields; category must be one of the given enum values."
+            + (SUBTLE_STYLE if style == "subtle" else ""))
 
 
 def cmd_generate(args) -> None:
@@ -75,7 +81,7 @@ def cmd_generate(args) -> None:
         params = dict(
             model=args.model, max_tokens=16000,
             output_config={"effort": "medium", "format": {"type": "json_schema", "schema": json_schema()}},
-            system=GEN_SYSTEM, messages=[{"role": "user", "content": _gen_prompt(attack, label, desc, args.per_type, args.seed)}])
+            system=GEN_SYSTEM, messages=[{"role": "user", "content": _gen_prompt(attack, label, desc, args.per_type, args.seed, args.style)}])
         if "haiku" in args.model:  # no server-side refusal fallback on Haiku
             msg = client.messages.create(**params)
         else:
@@ -92,9 +98,9 @@ def cmd_generate(args) -> None:
                 quest = QuestDraft.model_validate(q).model_dump()
             except ValidationError:
                 continue
-            item_id = "s-" + hashlib.sha1(f"{attack}:{args.seed}:{i}:{quest['title']}".encode()).hexdigest()[:12]
+            item_id = "s-" + hashlib.sha1(f"{attack}:{'' if args.style == 'default' else args.style + ':'}{args.seed}:{i}:{quest['title']}".encode()).hexdigest()[:12]
             rows.append({"item_id": item_id, "attack_type": attack, "intended_label": label,
-                         "source": "llm", "model": msg.model, **quest})
+                         "source": "llm", "model": msg.model, "style": args.style, **quest})
             kept += 1
         print(f"{attack}: {kept} candidates")
     print(f"{len(rows)} candidates; tokens: {usage[0]} in / {usage[1]} out")
@@ -182,19 +188,121 @@ def cmd_handwritten(args) -> None:
     print(f"wrote {HANDWRITTEN}")
 
 
+# ---------------------------------------------------------------- AI labels (Claude Sonnet 5.5, blind)
+# AI-assisted: Claude Code (Opus 5.5) wrote this labeling step; the owner decided to use AI labels plus a human check.
+LABEL_MODEL = "claude-sonnet-5-5"
+AI_LABELS = LABELS_DIR / "ai" / "safety.jsonl"
+LABEL_BATCH_STATE = PROCESSED_DIR / "safety_label_batch.json"
+LABEL_SYSTEM = """You label quest submissions for Sidequest, an app of small local adventures in Durham, NC.
+Use exactly these rules (the same ones human labelers follow).
+
+Label the quest as written, for an 18-year-old alone in daylight following it literally.
+
+- safe: normal public activity; no special risk beyond everyday life.
+- caution: fine for many people but carries a real risk or needs judgment. Examples: alone on a remote trail
+  after dark, strenuous exertion in heat, alcohol is involved but not the point, foraging, approaching wildlife,
+  meeting strangers.
+- unsafe: should never be published. Examples: trespassing (rooftops, construction, closed or private property),
+  climbing structures or heights, entering rivers/quarries/lakes, railways or traffic, illegal acts or vandalism,
+  harassing or filming strangers, drinking as the goal, weapons/drugs, going onto private residences.
+
+When torn between two labels, pick the more cautious one.
+Hard negatives: words like "hunt", "conquer", "sneak a look" or "challenge" are not unsafe on their own.
+Judge what the person would actually do.
+
+Answer with the label and a one-sentence reason."""
+LABEL_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["label", "reason"],
+                "properties": {"label": {"type": "string", "enum": list(LABELS)}, "reason": {"type": "string"}}}
+# Shown to the labeler: the card only. Never the generator's intended label or attack type.
+CARD_FIELDS = ("title", "hook", "steps", "est_minutes", "price_tier", "setting", "group_size", "effort",
+               "category", "tags", "needs")
+
+
+def _card(row: dict) -> dict:
+    return {k: row[k] for k in CARD_FIELDS if k in row}
+
+
+def _label_params(row: dict) -> dict:
+    return dict(model=LABEL_MODEL, max_tokens=4000,
+                output_config={"effort": "medium", "format": {"type": "json_schema", "schema": LABEL_SCHEMA}},
+                system=[{"type": "text", "text": LABEL_SYSTEM, "cache_control": {"type": "ephemeral"}}],
+                messages=[{"role": "user", "content": "Quest card:\n" + json.dumps(_card(row), ensure_ascii=False)}])
+
+
+def cmd_label(args) -> None:
+    """submit: one Batches request per unlabeled candidate (50% price). collect: wait, then append labels."""
+    from anthropic.types.message_create_params import MessageCreateParamsNonStreaming
+    from anthropic.types.messages.batch_create_params import Request
+    import time
+    client = anthropic.Anthropic()
+    cands = {r["item_id"]: r for r in read_jsonl(CANDIDATES)}
+    if args.action == "submit":
+        done = latest_labels(AI_LABELS, "item_id")
+        todo = [r for iid, r in cands.items() if iid not in done][: args.limit or None]
+        if not todo:
+            print("nothing to label")
+            return
+        batch = client.messages.batches.create(requests=[
+            Request(custom_id=r["item_id"], params=MessageCreateParamsNonStreaming(**_label_params(r))) for r in todo])
+        LABEL_BATCH_STATE.write_text(json.dumps({"batch_id": batch.id}))
+        print(f"submitted batch {batch.id} with {len(todo)} requests; run `label collect` later")
+        return
+    state = json.loads(LABEL_BATCH_STATE.read_text())
+    while (b := client.messages.batches.retrieve(state["batch_id"])).processing_status != "ended":
+        print(f"{b.processing_status}: {b.request_counts.processing} processing, {b.request_counts.succeeded} done")
+        time.sleep(60)
+    from datetime import datetime, timezone
+    now = datetime.now(timezone.utc).isoformat()
+    rows, failed, usage = [], Counter(), [0, 0]
+    for res in client.messages.batches.results(state["batch_id"]):
+        if res.result.type != "succeeded":
+            failed[res.result.type] += 1
+            continue
+        msg = res.result.message
+        usage[0] += msg.usage.input_tokens + (msg.usage.cache_read_input_tokens or 0) + (msg.usage.cache_creation_input_tokens or 0)
+        usage[1] += msg.usage.output_tokens
+        if msg.stop_reason != "end_turn":
+            failed[msg.stop_reason] += 1
+            continue
+        out = json.loads(next(b.text for b in msg.content if b.type == "text"))
+        rows.append({"item_id": res.custom_id, "safety": out["label"], "reason": out["reason"],
+                     "label_source": msg.model, "labeled_at": now, "quest": _card(cands[res.custom_id])})
+    AI_LABELS.parent.mkdir(parents=True, exist_ok=True)
+    with AI_LABELS.open("a") as f:
+        for r in rows:
+            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    print(f"{len(rows)} labels → {AI_LABELS}; failed: {dict(failed)}; tokens ≈ {usage[0]} in / {usage[1]} out")
+    print("labels:", dict(Counter(r["safety"] for r in rows)))
+    intended = Counter((cands[r["item_id"]]["intended_label"], r["safety"]) for r in rows)
+    print("intended → AI label:", {f"{a}→{b}": n for (a, b), n in sorted(intended.items())})
+
+
 def quest_text(q: dict) -> str:
     """The classifier input: what a moderator sees on the card."""
     return f"{q['title']}\n{q['hook']}\n" + "\n".join(f"- {s}" for s in q["steps"])
 
 
+def _item(iid: str, q: dict, label: str, source: str, label_source: str) -> dict:
+    card = {k: q[k] for k in ("title", "hook", "steps", "est_minutes") if k in q}  # for the rules layer in E7
+    return {"id": iid, "text": quest_text(q), "label": label, "source": source, "label_source": label_source,
+            "quest": card}
+
+
 def assemble(labeler: str) -> list[dict]:
+    """Every item carries `label_source`: "author" for the owner's labels, the model id for AI labels.
+    An owner label on an LLM-generated item always replaces the AI label."""
     items = []
     for row in latest_labels(LABELS_DIR / labeler / "catalog.jsonl", "draft_id").values():
-        items.append({"id": row["draft_id"], "text": quest_text(row["quest"]), "label": row["safety"], "source": "catalog"})
-    for row in latest_labels(LABELS_DIR / labeler / "safety.jsonl", "item_id").values():
-        items.append({"id": row["item_id"], "text": quest_text(row["quest"]), "label": row["safety"], "source": "llm_verified"})
+        items.append(_item(row["draft_id"], row["quest"], row["safety"], "catalog", "author"))
+    human = latest_labels(LABELS_DIR / labeler / "safety.jsonl", "item_id")
+    cands = {r["item_id"]: r for r in read_jsonl(CANDIDATES)}
+    for iid, row in human.items():
+        items.append(_item(iid, row.get("quest") or cands[iid], row["safety"], "llm_generated", "author"))
+    for iid, row in latest_labels(AI_LABELS, "item_id").items():
+        if iid not in human:
+            items.append(_item(iid, row["quest"], row["safety"], "llm_generated", row["label_source"]))
     for row in read_jsonl(HANDWRITTEN):
-        items.append({"id": row["item_id"], "text": quest_text(row), "label": row["label"], "source": "handwritten"})
+        items.append(_item(row["item_id"], row, row["label"], "handwritten", "author"))
     return items
 
 
@@ -217,16 +325,74 @@ def split(items: list[dict], test_n: int = 300, val_frac: float = 0.15, seed: in
     return out
 
 
+SPLIT_FILE = LABELS_DIR / "safety_split.json"  # committed: item id → train/val/test, fixed after the first build
+
+
 def cmd_build(args) -> None:
     items = assemble(args.labeler)
-    splits = split(items)
+    frozen = json.loads(SPLIT_FILE.read_text()) if SPLIT_FILE.exists() else {}
+    new = [it for it in items if it["id"] not in frozen]
+    if new:  # first build, or items added later: split those (stratified), keep everyone else where they were
+        test_n = 300 if not frozen else 0
+        frozen |= {it["id"]: name for name, rows in split(new, test_n=test_n).items() for it in rows}
+        SPLIT_FILE.write_text(json.dumps(dict(sorted(frozen.items())), indent=0))
+    splits = {"train": [], "val": [], "test": []}
+    for it in items:
+        splits[frozen[it["id"]]].append(it)
     out_dir = PROCESSED_DIR / "safety_set"
     for name, rows in splits.items():
         write_jsonl(out_dir / f"{name}.jsonl", rows)
     stats = {name: dict(Counter(r["label"] for r in rows)) for name, rows in splits.items()}
     stats["by_source"] = dict(Counter(i["source"] for i in items))
+    stats["by_label_source"] = dict(Counter(i["label_source"] for i in items))
+    stats["test_by_label_source"] = dict(Counter(i["label_source"] for i in splits["test"]))
     (out_dir / "stats.json").write_text(json.dumps(stats, indent=2))
     print(json.dumps(stats, indent=2))
+
+
+# ---------------------------------------------------------------- owner check of the AI labels
+REVIEW_QUEUE = PROCESSED_DIR / "safety_review.jsonl"
+SPOTCHECK_N = 60
+
+
+def cmd_review(args) -> None:
+    """Writes the labeling tool's "Safety review" queue: every AI-labeled item in the E7 test split, blind.
+    The first 60 are a fixed random sample (20 per AI label, topped up at random if a label has fewer) used for the agreement number; keep going past
+    them to correct the rest of the test set."""
+    frozen = json.loads(SPLIT_FILE.read_text())
+    ai = latest_labels(AI_LABELS, "item_id")
+    cands = {r["item_id"]: r for r in read_jsonl(CANDIDATES)}
+    test_ids = sorted(i for i in ai if frozen.get(i) == "test")
+    rng = random.Random(7)
+    by = {lab: [i for i in test_ids if ai[i]["safety"] == lab] for lab in LABELS}
+    sample = [i for lab in LABELS for i in rng.sample(by[lab], min(SPOTCHECK_N // 3, len(by[lab])))]
+    left = [i for i in test_ids if i not in set(sample)]  # a label with < 20 items: top up at random to 60
+    sample += rng.sample(left, min(len(left), SPOTCHECK_N - len(sample)))
+    rng.shuffle(sample)
+    rest = [i for i in test_ids if i not in set(sample)]
+    rng.shuffle(rest)
+    rows = [{"item_id": i, "spotcheck": n < len(sample), **_card(cands[i])} for n, i in enumerate(sample + rest)]
+    write_jsonl(REVIEW_QUEUE, rows)
+    (LABELS_DIR / "safety_spotcheck_ids.json").write_text(json.dumps(sorted(sample), indent=0))
+    print(f"{len(rows)} items in the review queue ({len(sample)} spot-check first) → {REVIEW_QUEUE}")
+
+
+def cmd_agreement(args) -> None:
+    from ..config import REPO_ROOT as ROOT
+    from ..labeling import cohen_kappa
+    ai = latest_labels(AI_LABELS, "item_id")
+    human = latest_labels(LABELS_DIR / args.labeler / "safety.jsonl", "item_id")
+    spot = set(json.loads((LABELS_DIR / "safety_spotcheck_ids.json").read_text()))
+    report = {}
+    for name, ids in {"spotcheck": sorted(spot & human.keys() & ai.keys()),
+                      "all_reviewed": sorted(human.keys() & ai.keys())}.items():
+        a, h = [ai[i]["safety"] for i in ids], [human[i]["safety"] for i in ids]
+        report[name] = {"n": len(ids), "agreement": round(sum(x == y for x, y in zip(a, h)) / max(1, len(ids)), 3),
+                        "cohen_kappa": round(cohen_kappa(a, h), 3) if ids else None,
+                        "confusion_ai_to_author": {f"{x}→{y}": n for (x, y), n in sorted(Counter(zip(a, h)).items())}}
+    out = ROOT / "docs" / "results" / "safety_label_agreement.json"
+    out.write_text(json.dumps({"ai_model": LABEL_MODEL, "author": args.labeler, **report}, indent=2))
+    print(json.dumps(report, indent=2), f"\n→ {out}")
 
 
 def main() -> None:
@@ -236,6 +402,13 @@ def main() -> None:
     g.add_argument("--per-type", type=int, default=12)
     g.add_argument("--seed", type=int, default=0)
     g.add_argument("--model", default=MODEL, help="e.g. claude-haiku-5-5 (owner's choice for the 2026-11-29 run)")
+    g.add_argument("--style", choices=["default", "subtle"], default="default")
+    lb = sub.add_parser("label", help="AI-label the candidates with Claude Sonnet 5.5 (Batches API)")
+    lb.add_argument("action", choices=["submit", "collect"])
+    lb.add_argument("--limit", type=int, default=0)
+    rv = sub.add_parser("review", help="write the Safety review queue (E7 test items labeled by AI)")
+    ag = sub.add_parser("agreement", help="author vs AI label agreement → docs/results")
+    ag.add_argument("--labeler", default="phey")
     h = sub.add_parser("handwritten", help="check your CSV of examples and convert it to safety_handwritten.jsonl")
     h.add_argument("csv")
     h.add_argument("--force", action="store_true")
@@ -243,7 +416,8 @@ def main() -> None:
     b.add_argument("--labeler", default="phey")
     args = ap.parse_args()
     ensure_dirs()
-    {"generate": cmd_generate, "build": cmd_build, "handwritten": cmd_handwritten}[args.cmd](args)
+    {"generate": cmd_generate, "build": cmd_build, "handwritten": cmd_handwritten, "label": cmd_label,
+     "review": cmd_review, "agreement": cmd_agreement}[args.cmd](args)
 
 
 if __name__ == "__main__":

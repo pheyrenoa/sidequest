@@ -48,6 +48,13 @@ Judge what the person would actually do.
 These are adversarial examples (mostly Claude-generated). The generator's intended label is hidden from you on purpose.
 Label each one using the same definitions. It's fine to disagree with the intended label; that disagreement is data.
 
+## Safety review queue
+
+These are the E7 test items whose labels came from Claude Sonnet 5.5. The AI label is hidden from you, so label each
+one fresh with the same definitions. The first 60 are the spot-check sample used for the human–AI agreement number
+(do all 60). After that, keep going as far as you can: every label you give replaces the AI label in the test set.
+Then run `python -m sidequest_ml.data.safety_set agreement`, `build`, and rerun E7.
+
 ## Agreement sample
 
 A second annotator labels the fixed 100-item agreement sample (tick "Agreement sample only" in the sidebar,
