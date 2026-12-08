@@ -1,5 +1,5 @@
 # AI-assisted: Claude Code; reviewed/modified by Phey.
-"""E4 simulation-based evaluation (APP_BLUEPRINT.md §12.1 D3, §12.6 E4) on the Durham catalog.
+"""E4 simulation-based evaluation (personas = dataset D3 in docs/DATASET.md) on the Durham catalog.
 
 Cost-efficient design: Claude role-plays each persona ONCE per quest (p_accept, p_save, rating), cached on disk;
 the 20-session runs for every policy then replay offline from that cache, so adding policies or α values is free.
@@ -14,7 +14,7 @@ Trade-off (documented in results): no within-session effects such as fatigue or 
 
 Policies: popularity (global accept counts, judge-score tiebreak), two-tower (user vector updated after accepts),
 two-tower + LinUCB (per persona; α sweep; with/without the quality prior; with/without the crowd feature, i.e. the
-quest's smoothed accept rate over the personas simulated before this one — the E4 follow-up iteration). Rewards follow §12.2: accept =
+quest's smoothed accept rate over the personas simulated before this one — the E4 follow-up iteration). Rewards: accept =
 1 + 0.1·(rating − 3), save = 0.6, an ignored quest counts as 0 only from its 3rd impression. All policies share the
 same random draws (common random numbers), so differences come from the policies, not luck."""
 from __future__ import annotations
@@ -48,7 +48,7 @@ JUDGMENTS = SIM / "judgments.jsonl"
 BATCH_STATE = SIM / "judge_batch.json"
 VALIDITY_PAIRS = SIM / "validity_pairs.jsonl"
 VALIDITY_N = 50
-MODEL = "claude-haiku-5-5"  # owner choice: cheapest model for the simulator (pinned, per blueprint D3)
+MODEL = "claude-haiku-5-5"  # owner choice: cheapest model for the simulator (pinned)
 PROMPT_VERSION = "sim-v2"  # v2: published catalog only
 CHUNK = 20
 SESSIONS, SHOWN = 20, 10

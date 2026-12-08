@@ -1,5 +1,5 @@
 // AI-assisted: Claude Code; reviewed/modified by Phey.
-// QuestTicket: transcribed from design/mockup/Ticket.dc.html (APP_BLUEPRINT.md §4.5). Inline-style values are exact.
+// QuestTicket: transcribed from design/mockup/Ticket.dc.html. Inline-style values are exact.
 import { Image } from "expo-image";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";

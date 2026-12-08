@@ -1,11 +1,11 @@
 # AI-assisted: Claude Code; reviewed/modified by Phey.
-"""Feed ranking and explanations (APP_BLUEPRINT.md §12.2).
+"""Feed ranking and explanations.
 
 top-200 candidates by two-tower inner product (pgvector, hard filters applied in SQL)
 → LinUCB context (18-d, incl. quality q̃ and the crowd feature) → UCB + β·q̃ → MMR + run/Anywhere/AI caps
 → top 50 cached per user + filters for 5 min, served 10 per page. Every ranked list is stored in
 `recommendations` with each item's context x, so events can update the bandit and /explain stays faithful.
-If ranking fails, the feed falls back to quality_blend order (§9.7) and counts fallback_total."""
+If ranking fails, the feed falls back to quality_blend order and counts fallback_total."""
 from __future__ import annotations
 
 import hashlib

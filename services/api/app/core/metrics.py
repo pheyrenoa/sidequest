@@ -1,5 +1,5 @@
 # AI-assisted: Claude Code; reviewed/modified by Phey.
-"""Prometheus metrics (§9.7) served at /metrics."""
+"""Prometheus metrics served at /metrics."""
 from prometheus_client import Counter, Histogram
 
 FEED_LATENCY = Histogram("feed_latency_seconds", "GET /v1/feed latency", ["cached"],

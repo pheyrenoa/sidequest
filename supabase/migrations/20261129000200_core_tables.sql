@@ -1,5 +1,5 @@
 -- AI-assisted: Claude (claude.ai). Reviewed by Phey.
--- Core tables (APP_BLUEPRINT.md §10). No districts: a quest is at a place or "anywhere".
+-- Core tables. No districts: a quest is at a place or "anywhere".
 set search_path = public, extensions;
 
 create or replace function public.set_updated_at() returns trigger

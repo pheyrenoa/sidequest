@@ -1,5 +1,5 @@
 # AI-assisted: Claude Code (Opus 5.5) wrote this file; reviewed by Phey.
-"""D4: instruction examples for the generator's LoRA SFT (APP_BLUEPRINT.md §12.1 D4, §12.4).
+"""D4: instruction examples for the generator's LoRA SFT (dataset D4, see docs/DATASET.md).
 
 Each example is one chat: system rules → user context → assistant answer (one quest as JSON).
 The context is what the production worker gives the model:

@@ -1,5 +1,5 @@
 // AI-assisted: Claude Code; reviewed/modified by Phey.
-// Design tokens from APP_BLUEPRINT.md §4.2–4.4 (mirrors src/theme/tokens.ts). Mockup inline styles win on conflicts.
+// Design tokens transcribed from design/mockup (mirrors src/theme/tokens.ts). Mockup inline styles win on conflicts.
 const { colors, radii, fonts } = require("./src/theme/tokens.js");
 
 /** @type {import('tailwindcss').Config} */

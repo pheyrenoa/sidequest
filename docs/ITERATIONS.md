@@ -44,7 +44,8 @@ ship w = 0.5 (highest reward). Larger w trades a little reward for more category
   are few of them. With no data, `crowd = 0` and the ranking falls back to two-tower + quality.
 - Popular quests can get more popular just from being shown more (a rich-get-richer effect). The smoothing, MMR and
   category caps limit this. E8 should check exposure concentration once there's real traffic.
-- The simulator's validity check against human judgments (blueprint D3) is still pending.
+- The simulator hasn't yet been checked against a person's judgments: 50 blind persona–quest pairs are queued for
+  the author (`simulate validity sample` / `report`; personas are dataset D3 in `docs/DATASET.md`).
 
 Raw numbers: `docs/results/e4_simulation.json`; figure: `docs/results/figures/e4_cumulative_reward.png`.
 
@@ -69,7 +70,8 @@ grades 0: near-duplicates add nothing to an outing. The ms-marco cross-encoder w
 answer passages, not to judge whether two places complement each other.
 
 **Change.** Production neighbor retrieval is geo filter → dense MiniLM → top 4 (`retrieval/hybrid.py`
-`retrieve_neighbors`; blueprint §12.4). The hybrid and rerank code stays as the E5 comparison.
+`retrieve_neighbors`), used by the generation pipeline (`generator/pipeline.py`) and to build the fine-tuning
+prompts (`generator/sft_data.py`). The hybrid and rerank code stays as the E5 comparison.
 
 **Caveats.** Relevance grades come from an LLM, not people; a human spot-check of about 20 grades is pending. The
 eval measures neighbor ranking only; E6 will show whether the change affects generated-quest quality.

@@ -1,5 +1,5 @@
 # AI-assisted: Claude Code; reviewed/modified by Phey.
-"""GET /v1/feed, GET /v1/explain/{rec_id}, GET /v1/fresh (§10.4)."""
+"""GET /v1/feed, GET /v1/explain/{rec_id}, GET /v1/fresh."""
 from __future__ import annotations
 
 import time

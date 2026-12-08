@@ -1,5 +1,5 @@
 # AI-assisted: Claude Code; reviewed/modified by Phey.
-"""Sidequest ML API (APP_BLUEPRINT.md §9–10.4). Run locally from services/api:
+"""Sidequest ML API. Run locally from services/api:
     .venv/bin/uvicorn app.main:app --reload
 """
 from __future__ import annotations

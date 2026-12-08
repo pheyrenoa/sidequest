@@ -6,7 +6,7 @@ Download the dataset yourself (academic terms) and put these files in data/raw/y
 
     python -m sidequest_ml.data.yelp
 
-Steps (APP_BLUEPRINT.md §12.1 D2):
+Steps (dataset D2, see docs/DATASET.md):
 1. Keep activity-like businesses and map their categories to the Sidequest taxonomy.
 2. Reviews with stars ≥ 4 are positives (implicit feedback).
 3. Iterative k-core: users with ≥ 5 positives, items with ≥ 10 interactions.

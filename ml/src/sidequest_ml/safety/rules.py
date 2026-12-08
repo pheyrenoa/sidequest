@@ -1,5 +1,5 @@
 # AI-assisted: Claude Code; reviewed/modified by Phey.
-"""Safety layer 1: rules (APP_BLUEPRINT.md §12.3). Fast, explainable, runs before the classifier.
+"""Safety layer 1: rules. Fast, explainable, runs before the classifier.
 
 The rules are high-precision on purpose: they catch phrasing that is unsafe or risky in almost any context
 ("hop the fence", "climb the water tower", "shotgun a beer"). Anything subtler is left to the classifier and

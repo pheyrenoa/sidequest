@@ -1,5 +1,5 @@
 # AI-assisted: Claude Code; reviewed/modified by Phey.
-"""Typed error envelope (§9.7): every error is {"error": {"code", "message", "request_id"}}."""
+"""Typed error envelope: every error is {"error": {"code", "message", "request_id"}}."""
 from __future__ import annotations
 
 import logging

@@ -1,5 +1,5 @@
 # AI-assisted: Claude Code; reviewed/modified by Phey.
-"""POST /v1/onboarding, POST /v1/safety/check, POST /internal/generation/enqueue, /health, /metrics (§10.4)."""
+"""POST /v1/onboarding, POST /v1/safety/check, POST /internal/generation/enqueue, /health, /metrics."""
 from __future__ import annotations
 
 from typing import Annotated, Literal
@@ -21,7 +21,7 @@ from ..ranking import Ranker
 from ..repo import Repo
 
 router = APIRouter(tags=["misc"])
-SAFETY_VERSION = "rules-v1"  # classifier + LLM judge layers join here once trained (§12.3)
+SAFETY_VERSION = "rules-v1"  # classifier + LLM judge layers join here once they fit the server
 
 
 # ---------------------------------------------------------------- onboarding

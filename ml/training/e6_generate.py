@@ -1,5 +1,5 @@
 # AI-assisted: Claude Code (Opus 5.5) wrote this file; reviewed by Phey.
-"""E6 generation on a GPU (Kaggle/Colab T4): the four local-model conditions of APP_BLUEPRINT.md §12.4.
+"""E6 generation on a GPU (Kaggle/Colab T4): the four local-model conditions (zero-shot, few-shot, chain-of-thought, LoRA).
 
   base_zeroshot   Qwen2.5-1.5B-Instruct, D4 prompt without the style examples
   base_fewshot    the same base model, full D4 prompt (2 style examples)

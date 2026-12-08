@@ -1,11 +1,11 @@
 # AI-assisted: Claude Code (Opus 5.5) wrote this file; reviewed by Phey.
-"""E6: generator comparison (APP_BLUEPRINT.md §12.4, §12.6).
+"""E6: generator comparison.
 
 Conditions: base_zeroshot, base_fewshot, base_cot, lora (generated on a GPU by ml/training/e6_generate.py) and
 claude_fewshot (Claude Haiku 5.5 with the same few-shot prompt, run here). 42 test prompts (30 held-out places +
 12 Anywhere categories) × 4 samples each.
 
-Checks, in pipeline order (§12.4), applied to every sample:
+Checks, in pipeline order, applied to every sample:
   valid      the first JSON object in the reply parses and passes the QuestDraft schema
   grounded   every catalog place named in the quest is the target or one of its listed neighbors
              (Anywhere quests may name none)

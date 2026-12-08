@@ -1,5 +1,5 @@
 # AI-assisted: Claude Code; reviewed/modified by Phey.
-"""Streamlit labeling tool for D1 (APP_BLUEPRINT.md §12.1).
+"""Streamlit labeling tool for D1.
 
     cd ml && .venv/bin/streamlit run labeling/app.py
 

@@ -1,5 +1,5 @@
 # AI-assisted: Claude Code; reviewed/modified by Phey.
-"""Supabase JWT verification (§9.2). Asymmetric signing keys are checked against the project's JWKS
+"""Supabase JWT verification. Asymmetric signing keys are checked against the project's JWKS
 (cached by PyJWKClient); projects on the legacy shared secret use HS256 with SUPABASE_JWT_SECRET."""
 from __future__ import annotations
 

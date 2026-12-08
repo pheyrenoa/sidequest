@@ -15,7 +15,7 @@ export function ClockIcon({ size = 13, color = colors.primary }: P) {
   );
 }
 
-/** Map pin: sun-yellow fill, primary outline, white center (blueprint `pin` token). */
+/** Map pin: sun-yellow fill, primary outline, white center (`pin` color token). */
 export function PinIcon({ size = 15 }: P) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill={colors.pin} stroke={colors.primary} strokeWidth={1.75}

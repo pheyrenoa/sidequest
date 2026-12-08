@@ -1,4 +1,4 @@
-// AI-assisted: Claude Code (Opus 5.5). S02 Sign in (APP_BLUEPRINT.md §S02, owner decision: email + password, 2 steps).
+// AI-assisted: Claude Code (Opus 5.5). Sign in (owner decision: email + password, 2 steps).
 // Styles from design/mockup/SignIn.dc.html.
 import { router } from "expo-router";
 import { useEffect, useState } from "react";

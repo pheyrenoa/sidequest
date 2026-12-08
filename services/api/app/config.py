@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     generator_version: str = "gen-v0"  # generation_jobs enqueued for new user places
     cors_origins: str = "*"  # comma-separated; the Vercel web export origin in prod
 
-    # Ranking (APP_BLUEPRINT.md §12.2; values chosen in E4 / ITERATIONS.md #1)
+    # Ranking (values chosen in E4 / ITERATIONS.md #1)
     bandit_alpha: float = 0.1
     quality_beta: float = 0.3
     crowd_prior: float = 0.5
@@ -38,7 +38,7 @@ class Settings(BaseSettings):
     feed_cache_ttl_s: int = 300
     crowd_cache_ttl_s: int = 600
 
-    # Rate limits per user per minute (§9.7)
+    # Rate limits per user per minute
     limit_default_per_min: int = 60
     limit_events_per_min: int = 120
     limit_safety_per_min: int = 30

@@ -59,7 +59,7 @@ ABLATION = {
     "per_user_no_div": dict(alpha=0.1, beta=0.3, div=False, learn=True, shared=False),
     "shared": dict(alpha=0.1, beta=0.3, div=True, learn=True, shared=True),
     "shared_no_div": dict(alpha=0.1, beta=0.3, div=False, learn=True, shared=True),
-    # Blueprint reward rule: an ignored impression only counts as 0 after ≥ 3 sessions. The replay has ~2 steps per
+    # Reward rule: an ignored impression only counts as 0 after ≥ 3 sessions. The replay has ~2 steps per
     # user, so "pos" learns only from hits (shown-but-not-picked ≠ disliked on Yelp, where users weren't shown them).
     "per_user_pos": dict(alpha=0.1, beta=0.3, div=True, learn="pos", shared=False),
     "per_user_pos_no_div": dict(alpha=0.1, beta=0.3, div=False, learn="pos", shared=False),

@@ -1,7 +1,8 @@
 <!-- AI-assisted: Claude Code (Opus 5.5) drafted this file; Phey reviews, edits and copies it into the Canvas template. -->
 # Self-assessment draft (copy into the course template)
 
-Claims follow APP_BLUEPRINT.md §17. Evidence is `file:line`; results are in `docs/results/`.
+Claims map each rubric item to one piece of work (no item claimed twice for the same work). Evidence is
+`file:line`; results are in `docs/results/`; datasets D1–D4 and experiments E1–E8 are defined in `docs/DATASET.md`.
 **Before submitting:** fill in the ⏳ items, check each claim against the rubric wording, and write the reflection in
 your own words.
 

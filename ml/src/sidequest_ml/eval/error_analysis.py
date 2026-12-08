@@ -1,5 +1,5 @@
 # AI-assisted: Claude Code (Opus 5.5) wrote this file; reviewed by Phey.
-"""E8: error analysis with figures (APP_BLUEPRINT.md §12.6).
+"""E8: error analysis with figures.
 
 1. Recommender (two-tower, E1 test users): Recall@20 by user history length, by target-item popularity
    (head / torso / tail thirds by interaction count) and by target category; random/popularity baselines alongside.

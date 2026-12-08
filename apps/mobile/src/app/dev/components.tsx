@@ -1,5 +1,5 @@
 // AI-assisted: Claude Code; reviewed/modified by Phey.
-// /dev/components: Phase 5 gallery (APP_BLUEPRINT.md §14). Renders each core component in every variant so it can be
+// /dev/components: component gallery. Renders each core component in every variant so it can be
 // screenshotted next to design/mockup/{Ticket,TabBar,Carousel}.dc.html. Placeholder text only (no mockup people/quests).
 import { Redirect, router } from "expo-router";
 import { useRef } from "react";

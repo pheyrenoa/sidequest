@@ -1,4 +1,4 @@
-// AI-assisted: Claude Code (Opus 5.5). S11 Quest detail (APP_BLUEPRINT.md §S11, design/mockup/Detail*.dc.html).
+// AI-assisted: Claude Code (Opus 5.5). Quest detail (design/mockup/Detail*.dc.html).
 // Ticket · Where (or Anywhere note + What you need) · The quest steps · Why you're seeing this · sticky actions.
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";

@@ -1,4 +1,4 @@
-// AI-assisted: Claude Code (Opus 5.5). API card → QuestTicket props (labels from APP_BLUEPRINT.md §4.5).
+// AI-assisted: Claude Code (Opus 5.5). API card → QuestTicket props (labels match the mockup ticket).
 import type { TicketQuest } from "@/components/QuestTicket";
 import type { Card } from "@/lib/api";
 

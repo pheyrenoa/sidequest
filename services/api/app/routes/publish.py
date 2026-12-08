@@ -1,8 +1,8 @@
 # AI-assisted: Claude Code; reviewed/modified by Phey.
-"""POST /v1/quests/publish (§10.4): validate → safety → quality judge → embed → item vector → insert.
+"""POST /v1/quests/publish: validate → safety → quality judge → embed → item vector → insert.
 
 - Safety (rules layer for now): unsafe → 422 `unsafe_content`, nothing stored; caution → stored `in_review`
-  (user posts flagged caution always go to review, §12.3); safe → published right away.
+  (user posts flagged caution always go to review); safe → published right away.
 - Spin-offs: the server works out which steps changed by comparing with the parent; at least one must change.
 - Category: the place's category when posting at an existing place, otherwise the judge's pick.
 - Photos are uploaded by the app to storage under `{user_id}/…` first; this endpoint attaches them (≤ 6)."""

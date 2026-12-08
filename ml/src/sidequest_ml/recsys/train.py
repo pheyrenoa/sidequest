@@ -1,5 +1,5 @@
 # AI-assisted: Claude Code; reviewed/modified by Phey.
-"""Train the two-tower model (APP_BLUEPRINT.md §12.2).
+"""Train the two-tower model.
 
 AdamW (wd 1e-4), cosine LR schedule with 5% warm-up, batch 1024, gradient clipping at 1.0, early stopping on
 validation Recall@20 (patience 3). No target leakage: a training example (u, i) builds u's features from u's

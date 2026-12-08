@@ -1,4 +1,4 @@
-// AI-assisted: Claude Code (Opus 5.5). S18 Post a quest (APP_BLUEPRINT.md §S18, design/mockup/Post.dc.html), simplified
+// AI-assisted: Claude Code (Opus 5.5). Post a quest (design/mockup/Post.dc.html), simplified
 // for the deadline: no photos. POST /v1/quests/publish runs the safety layers and the quality judge server-side.
 import { router } from "expo-router";
 import { useEffect, useState } from "react";

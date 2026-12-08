@@ -26,7 +26,7 @@ def ranker(request: Request) -> Ranker:
 
 
 def limited(route: str, limit_attr: str = "limit_default_per_min", window_s: int = 60) -> Callable:
-    """Dependency: authenticated user, rate limited per route (§9.7)."""
+    """Dependency: authenticated user, rate limited per route."""
     def dep(user: User = Depends(current_user), st: Store = Depends(store), s: Settings = Depends(get_settings)) -> User:
         check_rate(st, user.id, route, getattr(s, limit_attr), window_s=window_s)
         return user
