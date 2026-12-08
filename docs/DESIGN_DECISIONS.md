@@ -80,6 +80,10 @@ catalog from filling with near-copies. Generated quests land as `in_review`; a p
   with 0 unsafe pass-through, and cut the share sent to human review from 11% to 8% (E7).
 - **The most severe verdict wins.**
 - **Every failure fails closed:** an API error is treated as `caution`.
+- **Where each layer runs:** the full stack runs in the generation pipeline. The live API checks user posts with
+  the rules layer only, because the 540 MB classifier doesn't fit the free 512 MB server. Unsafe posts are
+  rejected and caution posts go to human review. Running the classifier in production (ONNX export or a paid
+  instance) is future work.
 
 **14. Tune for recall, not accuracy.**
 The unsafe threshold (0.07) is set for validation unsafe recall ≥ 0.95. The owner agreed that blocking a fine quest
