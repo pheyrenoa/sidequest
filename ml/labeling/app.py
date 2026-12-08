@@ -31,6 +31,8 @@ st.set_page_config(page_title="Sidequest labeling", layout="wide")
 
 QUEUES = {"Catalog quests": ("catalog", PROCESSED_DIR / "quest_drafts.jsonl", "draft_id"),
           "Safety set": ("safety", PROCESSED_DIR / "safety_candidates.jsonl", "item_id"),
+          # AI-assisted (Claude Code): blind check of the AI safety labels on the E7 test split; same label file.
+          "Safety review": ("safety", PROCESSED_DIR / "safety_review.jsonl", "item_id"),
           "Simulator check": ("sim_validity", PROCESSED_DIR / "sim" / "validity_pairs.jsonl", "pair_id")}
 
 labeler = st.sidebar.text_input("Labeler id", value=st.session_state.get("labeler", "phey")).strip().lower()
@@ -118,7 +120,8 @@ with left:
     else:
         st.write("(no place info)")
     with st.expander("Raw item"):
-        st.json({k: v for k, v in item.items() if k != "judge"})  # judge score stays hidden
+        hidden = {"judge", "intended_label", "attack_type", "style", "spotcheck"}  # keep labels blind
+        st.json({k: v for k, v in item.items() if k not in hidden})
     st.markdown("**Guidelines:** `ml/labeling/GUIDELINES.md`")
 
 with right:

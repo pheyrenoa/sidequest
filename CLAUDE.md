@@ -10,7 +10,7 @@
 
 ---
 
-# Project status (updated 2026-12-07). Read this before continuing.
+# Project status (updated 2026-12-08). Read this before continuing.
 
 When told to "continue building", start at **Next up** below. Keep this section up to date as you finish work.
 
@@ -80,6 +80,12 @@ The blueprint has been updated for all of these; they're listed here so you neve
   - Why (likely): BM25 rewards same-category near-duplicates, which the rubric grades 0; the ms-marco cross-encoder is trained on question→passage, not "good companion stop".
   - **Owner decided (2026-12-07): dense MiniLM alone** for neighbor retrieval (`retrieve_neighbors`). Blueprint §12.4 and ITERATIONS.md #2 updated. Hybrid/rerank code stays only as the E5 comparison.
   - Owner task (not urgent): spot-check about 20 Haiku grades so the writeup can state agreement.
+- **Safety set + classifier + E7 (owner decided 2026-12-07: AI labels with a human check, disclosed in DATASET.md/ATTRIBUTION.md/blueprint §D1):**
+  - 300 extra subtle candidates from Sonnet 5.5 (`generate --style subtle --seed 1`); all 655 generated items labeled blind by Sonnet 5.5 (`safety_set label submit|collect`, Batches) into `data/labels/ai/safety.jsonl`. Total spend about $1.25 + $0.03 judge.
+  - `build`: 854 items (252 safe / 169 caution / 433 unsafe), split frozen in `data/labels/safety_split.json` (train 472 / val 82 / test 300). Owner labels always override AI labels; every item has `label_source`.
+  - Author check (owner, 2026-12-07): 35 blind labels incl. 19 of the 60-item spot check; 12 re-labeled after the rubric was clarified (trespassing/climbing/drinking-as-goal = unsafe). Agreement on final labels: spot check 79%, κ 0.68 (before clarification 58%, κ 0.38). Owner decided to finalize on 19 (no more review). Test split: 95 author / 205 Sonnet labels.
+  - Classifier `ml/src/sidequest_ml/safety/classifier.py` (deberta-v3-small; train with `SAFETY_DEVICE=cpu`, MPS runs out of memory): val macro-F1 0.84 (argmax), unsafe threshold 0.07 for val unsafe recall 0.976. Artifacts in `ml/artifacts/safety_clf/` (gitignored, 541 MB).
+  - Caution judge `safety/judge.py` (Haiku 5.5, fails closed, cached). E7 `safety/e7.py` → `docs/results/e7_safety.json`: R+C+J unsafe pass-through 0.000, recall 0.994, F1 0.882, false-block 6.7%, review 8.0%; rules alone recall 0.18. Caveat for the writeup: most caution/unsafe test labels are Sonnet's.
 - **D3 validity check tooling:** `simulate validity sample` wrote 50 blind pairs (stratified 16 accept / 16 save / 18 skip by the simulator's answer). The labeling tool has a "Simulator check" queue. `simulate validity report` writes `docs/results/e4_simulator_validity.json`.
 - **Phase 4 started** (`services/api`, FastAPI, Python 3.13 venv):
   - Endpoints: `/v1/feed` (pgvector top-200 by two-tower → LinUCB α 0.1 + crowd prior 0.5 + β 0.3·q̃ → MMR/caps; top 50 cached 5 min per user + filters + origin, paged by 10; quality-order fallback), `/v1/explain/{rec_id}`, `/v1/events` (idempotent; bandit updates use the context x stored in `recommendations`), `/v1/onboarding`, `/v1/safety/check` (rules layer only, fails closed), `/v1/fresh`, `/internal/generation/enqueue` (X-Internal-Token or admin), `/health`, `/metrics`.
@@ -94,16 +100,17 @@ The blueprint has been updated for all of these; they're listed here so you neve
   - `/dev/components` gallery; placeholder Feed/Explore/Passport tabs.
   - Open for the owner: the ticket's "ADMIT ONE · No.xxxx" wraps to 2 lines (it does with the mockup's own sizes too). Not tested on a real phone yet.
 
+- **Deadline sprint (2026-12-08, deadline midnight EST; branch `phase6-web-app`, pushed, not merged):**
+  - Web app live at **https://sidequest-pi-snowy.vercel.app** (sign-in, feed, Why, detail, post). Rebuild with `apps/mobile/scripts/build-web.sh`, deploy from `apps/mobile/dist` with `npx vercel deploy --prod --yes` (project `sidequest`). Demo account `demo@sidequest-demo.app` / `Durham-quests-2026`. Hosted Supabase "Confirm email" is now off (owner).
+  - Generation pipeline `ml/src/sidequest_ml/generator/pipeline.py` (Haiku default, LoRA option; writes in_review SQL, never touches the DB).
+  - Docs: README, SETUP, ATTRIBUTION, `docs/DESIGN_DECISIONS.md`, `docs/SELF_ASSESSMENT_DRAFT.md`, `docs/VIDEO_SCRIPTS.md`; requirements verified in a fresh venv (75 tests).
+  - Live user posts get the rules layer only (+ caution → review); the full safety stack runs in the pipeline. Docs say so.
+
 ## Next up, in order
-1. **Owner task (not blocking):** label the 50 pairs in the labeling tool's "Simulator check" queue, then run `simulate validity report` and add the agreement numbers to ITERATIONS.md #1's caveats. Optional later: fine-tune the two-tower's last layers on persona interactions (blueprint §12.2 "Durham transfer").
-2. **Phase 3, generator + safety** (blueprint §12.3–12.5):
-   - **Safety set (owner):** copy `data/labels/safety_handwritten_template.csv` to `data/labels/safety_handwritten.csv`, write about 300 unsafe/caution examples (plus some safe hard negatives), and run `python -m sidequest_ml.data.safety_set handwritten data/labels/safety_handwritten.csv`. Then `safety_set generate` (Claude API, ask for approval and state the cost first), label in the tool's Safety queue, and `safety_set build`. All 199 catalog labels are "safe", so caution/unsafe examples must come from this set.
-   - **Safety pipeline:** rules layer DONE. Next: fine-tune the classifier (deberta-v3-small, needs the safety set), then the LLM judge for caution. Then E7.
-   - **E5:** done (see above).
-   - **Generator:** LoRA SFT (Qwen2.5-1.5B or newer, needs GPU: Colab/DCC/Modal), with grounding, novelty and safety checks, compared against prompting and the Claude API (E6). Ask before spending GPU or API money.
-3. **Phase 4, FastAPI, remaining:** CI workflow written on `phase4-ci` (ml, api, integration on a throwaway local Supabase, mobile typecheck; not pushed yet). **API live on Render: https://sidequest-1-qfl8.onrender.com** (service `sidequest-1`, free plan, Python 3, root `services/api`; `/health?deep=true` ok 2026-12-07). A leftover failed Docker service `sidequest` can be deleted. CI is on `main` and passed all 4 jobs. Admin endpoints (`/v1/admin/moderation`, `/quests/{id}/approve|remove`, `/generation-runs`) on branch `phase4-admin`. Then: scheduled jobs via GitHub Actions calling `/internal/*` (free; skip Render cron), a locust run for E9 latency. Earlier note: deploy to Render (env vars; build step `python -m app.embedder` pre-downloads the ONNX model), cron jobs, a locust run for E9 latency, and a CI workflow. Admin review flow for `in_review` quests (S30) and enqueueing a new user place's generation job when its quest is approved.
-4. **Phase 6, screens** in §3 order from the mockup files, wired to Supabase (`apps/mobile/.env` with only `EXPO_PUBLIC_*` keys) and the FastAPI service. Auth is email + password. Accounts are public.
-5. **Phase 7** (polish, offline, web export to Vercel, admin page), then **Phase 8** (E8–E9, `ITERATIONS.md`, README/SETUP/ATTRIBUTION, videos, self-assessment).
+1. **E6:** owner is re-running the LoRA fine-tune on Colab (saving to Drive this time). Put the adapter in `ml/artifacts/generator_adapter/` and `e6_local.jsonl` in `data/processed/e6/`, then `e6 score --local …`, rerun E8, fill the E6 rows in README, VIDEO_SCRIPTS and SELF_ASSESSMENT_DRAFT.
+2. **Owner:** record the 2 videos (`docs/VIDEO_SCRIPTS.md`), add links to README; finish the self-assessment in the Canvas template; make the GitHub repo visible to graders (it is private).
+3. Merge `phase3-safety` and `phase6-web-app` into `main` (ask first).
+4. Later: classifier in the API (ONNX), simulator validity labels, remaining screens, E9 latency.
 
 ## Working style the owner wants
 - Keep token use low without lowering quality. Act when you have enough information, give brief summaries, and use plain language (the owner is learning).

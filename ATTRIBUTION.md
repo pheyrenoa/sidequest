@@ -21,3 +21,58 @@ Notable AI assistance used in this project (CS 372 course rule). Every AI-genera
 | 2026-12-07 | Claude Code (Opus 5.5) | Phase 4 API: FastAPI service (feed ranking, events → LinUCB, explain, onboarding, safety check, internal enqueue, auth, rate limits, cache, metrics, logging), numpy serving towers + export script, quest category migration, unit + integration tests | `services/api/`, `ml/src/sidequest_ml/serving/`, `supabase/migrations/20261207000100_quest_category.sql`, `supabase/seed/20_quest_vectors.sql` |
 | 2026-12-07 | Claude Code (Opus 5.5) | Publish endpoint: validation, safety outcomes, Haiku quality judge (owner's model choice), ONNX MiniLM embedder verified against catalog embeddings, transactional insert with spin-offs, photos, new places; tests | `services/api/app/routes/publish.py`, `services/api/app/judge.py`, `services/api/app/embedder.py` |
 | 2026-12-07 | Claude Code (Opus 5.5) | CI workflow (ML, API, local-Supabase end-to-end, app typecheck); admin moderation endpoints for S30 with tests; deployment debugging (Render runtime, database URL) | `.github/workflows/ci.yml`, `services/api/app/routes/admin.py` |
+| 2026-12-07 | Claude Code (Opus 5.5) + Claude API | Safety set labels: Claude Sonnet 5.5 generated 300 subtle adversarial quests and labeled all 655 generated safety quests blind with the labeling rubric (owner approved, about $1.50); the author labeled 35 of them blind, including a 19-item spot check, to measure agreement (stated in `docs/DATASET.md`). Code: AI labeler (Batches), frozen splits, blind review queue, agreement report, DeBERTa-v3-small safety classifier with threshold tuning, Haiku 5.5 caution judge, E7 ablation | `ml/src/sidequest_ml/data/safety_set.py`, `ml/src/sidequest_ml/safety/{classifier,judge,e7}.py`, `ml/labeling/app.py`, `data/labels/ai/`, `docs/results/` |
+| 2026-12-07 | Claude Code (Opus 5.5) + Claude API | Generator data and training: Haiku 5.5 distillation drafts judged by Sonnet 5.5 (owner approved); D4 SFT example builder with held-out test places; LoRA training script (the owner ran it on Colab; reworked twice for T4 out-of-memory: batch 1 × 16 accumulation, 2,048-token cap that skips instead of truncating) | `ml/src/sidequest_ml/generator/sft_data.py`, `ml/training/sft_generator.py`, `ml/src/sidequest_ml/data/draft_quests.py` |
+| 2026-12-08 | Claude Code (Opus 5.5) + Claude API | E6 generator comparison (GPU generation script, Claude Haiku condition, scoring for validity, grounding, safety, novelty, quality, diversity, throughput); E8 error analysis with figures and annotated failures | `ml/training/e6_generate.py`, `ml/src/sidequest_ml/generator/e6.py`, `ml/src/sidequest_ml/eval/error_analysis.py`, `docs/results/e8_*` |
+| 2026-12-08 | Claude Code (Opus 5.5) | Web app MVP wired to Supabase and the live API: email + password sign-in and username, feed (Today's pick and More for you), Why sheet, quest detail with save/start/rate, post a quest through the safety check; deployed to Vercel. Bugs found by an end-to-end browser test: ambiguous author join and non-existent `lat`/`lng` columns on quest detail; blank production site because Vercel skips `node_modules` asset folders (build script moves them) | `apps/mobile/src/`, `apps/mobile/scripts/build-web.sh`, `apps/mobile/vercel.json` |
+| 2026-12-08 | Claude Code (Opus 5.5) | Generation pipeline script (retrieve → generate → schema → grounding → safety → novelty → quality → reviewable SQL); README, SETUP, DESIGN_DECISIONS, requirements update | `ml/src/sidequest_ml/generator/pipeline.py`, `README.md`, `SETUP.md`, `docs/DESIGN_DECISIONS.md`, `requirements.txt` |
+
+## How the AI tools were used
+
+- **What Claude Code generated:** almost all code (data pipeline, models, experiments, API, app screens) and the
+  first drafts of the docs, working from `APP_BLUEPRINT.md`. Every generated file starts with an attribution comment.
+- **What the owner decided or changed:**
+  - **Product:** public accounts with instant follow; email + password sign-in; no fake seed users; a small
+    catalog.
+  - **Models:** Haiku 5.5 for the simulator and judges.
+  - **Retrieval:** dense retrieval only, after E5.
+  - **Safety data:** AI safety labels with an author spot check.
+  - **Safety policy:** the rubric clarification (trespassing, climbing and drinking-as-the-goal are unsafe) and
+    finalizing on 19 spot-check labels.
+  - **Labels:** reviewed all 199 catalog drafts (57 published) and 35 blind safety labels.
+  - **GPU work:** ran the LoRA fine-tune and the E6 generation on Colab.
+- **What had to be debugged or reworked:**
+  - The first Supabase reset failed on a dashboard-only function and a photo-limit trigger.
+  - The quest drafter was rewritten (v2) to skip weak places after many ungrounded drafts.
+  - E4 showed our personalized ranker losing to popularity, which led to the crowd feature (ITERATIONS #1).
+  - E5 showed hybrid search and reranking hurting, so we reversed the planned design (ITERATIONS #2).
+  - The safety classifier ran out of memory on Apple MPS (moved to CPU and float32).
+  - The LoRA script ran out of memory on a T4 twice.
+  - `APP_BLUEPRINT.md` was accidentally emptied by a commit and restored from git.
+  - The app's quest detail query and the Vercel deploy were broken until an end-to-end browser test caught them.
+- **AI as a data source (disclosed in `docs/DATASET.md`):**
+  - Claude drafted the catalog quests (each reviewed by the author).
+  - Claude generated and labeled the safety set (35 checked by the author).
+  - Claude graded the E5 relevance labels.
+  - Claude role-plays the E4 personas.
+  - Claude is the quality and caution judge.
+
+## Datasets, models and libraries
+
+- **Data:**
+  - OpenStreetMap via Overpass (ODbL; © OpenStreetMap contributors)
+  - City of Durham open data (ArcGIS)
+  - Duke University events calendar (public listings)
+  - Yelp Open Dataset (Yelp dataset license; academic use; raw files not redistributed)
+- **Pretrained models:**
+  - `sentence-transformers/all-MiniLM-L6-v2`, plus the ONNX version via `fastembed`
+  - `BAAI/bge-small-en-v1.5` and `intfloat/e5-small-v2` (E5 comparison)
+  - `cross-encoder/ms-marco-MiniLM-L-6-v2` (E5 rerank)
+  - `microsoft/deberta-v3-small` (safety classifier)
+  - `Qwen/Qwen2.5-1.5B-Instruct` (generator base)
+  - Claude Haiku 5.5 and Claude Sonnet 5.5 via the Anthropic API
+- **Libraries:**
+  - ML: PyTorch, Hugging Face Transformers, PEFT, sentence-transformers, scikit-learn, NumPy, pandas, Streamlit
+  - API: FastAPI
+  - App: Expo, React Native, Expo Router, NativeWind, supabase-js
+  - Data and hosting: Supabase (Postgres, pgvector)

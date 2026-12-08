@@ -23,6 +23,7 @@ import hashlib
 import json
 import random
 import time
+from pathlib import Path
 from collections import defaultdict
 
 import anthropic
@@ -40,6 +41,7 @@ JUDGE_MODEL = "claude-sonnet-5-5"
 PROMPT_VERSION = "catalog-v2"
 DRAFTS = PROCESSED_DIR / "quest_drafts.jsonl"
 BATCH_STATE = PROCESSED_DIR / "draft_batch.json"
+EXCLUDE_REFS: set[str] = set()  # places skipped by --exclude-drafted
 
 SYSTEM = """You write sidequests for Sidequest, an app that gets people in Durham, NC out of their routine
 and into experiences they'd actually tell a friend about.
@@ -160,7 +162,7 @@ def build_requests(places: list[Place], per_category_cap: int, anywhere_per_cate
     by_cat: dict[str, list[Place]] = defaultdict(list)
     skipped = 0
     for p in places:
-        if worth_drafting(p):
+        if worth_drafting(p) and p.source_ref not in EXCLUDE_REFS:
             by_cat[p.category].append(p)
         else:
             skipped += 1
@@ -284,22 +286,26 @@ def cmd_judge(args, client: anthropic.Anthropic) -> None:
     places = {p.source_ref: p for p in load_places(PROCESSED_DIR / "places.jsonl")}
     drafts = read_jsonl(DRAFTS)
     todo = [d for d in drafts if "judge" not in d][: args.limit or None]
-    for d in todo:
+
+    def judge_one(d: dict) -> None:
         place = places.get(d["place_ref"]) if d["place_ref"] else None
         quest = {k: d[k] for k in ("title", "hook", "steps", "est_minutes", "price_tier") if k in d}
         prompt = (f"<place>\n{json.dumps(_place_facts(place), ensure_ascii=False) if place else 'Anywhere (no place)'}\n</place>\n"
                   f"<quest>\n{json.dumps(quest, ensure_ascii=False)}\n</quest>")
         try:
             msg = client.messages.create(
-                model=JUDGE_MODEL, max_tokens=1000,
+                model=JUDGE_MODEL, max_tokens=2000,
                 output_config={"format": {"type": "json_schema", "schema": JUDGE_SCHEMA}},
                 system=[{"type": "text", "text": JUDGE_SYSTEM, "cache_control": {"type": "ephemeral"}}],
                 messages=[{"role": "user", "content": prompt}])
             d["judge"] = json.loads(next(b.text for b in msg.content if b.type == "text"))
+            d["judge_model"] = JUDGE_MODEL
         except (anthropic.APIError, json.JSONDecodeError, StopIteration) as e:
             print(f"{d['draft_id']}: judge failed ({e})")
-            continue
-        print(f"{d['draft_id']}: {d['judge']['score']} {'GIMMICK ' if d['judge']['gimmick'] else ''}{d['title']}")
+
+    from concurrent.futures import ThreadPoolExecutor  # AI-assisted (Claude Code): parallel judging
+    with ThreadPoolExecutor(args.workers) as pool:
+        list(pool.map(judge_one, todo))
     write_jsonl(DRAFTS, drafts)
     judged = [d["judge"] for d in drafts if "judge" in d]
     if judged:
@@ -313,7 +319,21 @@ def main() -> None:
     ap.add_argument("--per-category-cap", type=int, default=40, help="max places drafted per category")
     ap.add_argument("--anywhere", type=int, default=4, help="Anywhere requests per category (up to 3 quests each)")
     ap.add_argument("--limit", type=int, default=None, help="cap the number of requests/drafts (debugging)")
+    # D4 distillation run (generator SFT data): separate output file, other models, skip already-drafted places
+    ap.add_argument("--model", default=None, help="drafting model (default: MODEL)")
+    ap.add_argument("--judge-model", default=None, help="judge model (default: JUDGE_MODEL)")
+    ap.add_argument("--out", default=None, help="drafts file name in data/processed (default: quest_drafts.jsonl)")
+    ap.add_argument("--exclude-drafted", action="store_true", help="skip places that have catalog drafts")
+    ap.add_argument("--workers", type=int, default=1, help="parallel judge calls")
     args = ap.parse_args()
+    global MODEL, JUDGE_MODEL, DRAFTS, BATCH_STATE, EXCLUDE_REFS
+    if args.exclude_drafted:
+        EXCLUDE_REFS = {d["place_ref"] for d in read_jsonl(DRAFTS) if d.get("place_ref")}
+    MODEL = args.model or MODEL
+    JUDGE_MODEL = args.judge_model or JUDGE_MODEL
+    if args.out:
+        DRAFTS = PROCESSED_DIR / args.out
+        BATCH_STATE = PROCESSED_DIR / (Path(args.out).stem + "_batch.json")
     ensure_dirs()
     client = anthropic.Anthropic()
     {"submit": cmd_submit, "collect": cmd_collect, "sync": cmd_sync, "judge": cmd_judge}[args.command](args, client)
