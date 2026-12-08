@@ -19,6 +19,7 @@ export default function Post() {
   const [title, setTitle] = useState("");
   const [hook, setHook] = useState("");
   const [steps, setSteps] = useState(["", ""]);
+  const [stepH, setStepH] = useState<number[]>([]); // text height per step, so long steps wrap onto more lines
   const [anywhere, setAnywhere] = useState(false);
   const [query, setQuery] = useState("");
   const params = useLocalSearchParams<{ place_id?: string; place_name?: string; place_address?: string }>();
@@ -148,13 +149,16 @@ export default function Post() {
 
           <Text style={[ui.lbl, { marginTop: 22 }]}>Steps</Text>
           {steps.map((s, i) => (
-            <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 10 }}>
-              <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: colors.tint2, alignItems: "center", justifyContent: "center" }}>
+            <View key={i} style={{ flexDirection: "row", alignItems: "flex-start", gap: 10, marginBottom: 10 }}>
+              <View style={{ width: 26, height: 26, marginTop: 13, borderRadius: 13, backgroundColor: colors.tint2, alignItems: "center", justifyContent: "center" }}>
                 <Text style={{ fontFamily: fonts.monoBold, fontSize: 13, color: colors.primary }}>{i + 1}</Text>
               </View>
-              <View style={[ui.inWrap, { flex: 1 }]}>
+              <View style={[ui.inWrap, { flex: 1, height: "auto", minHeight: 52, paddingVertical: 14, alignItems: "flex-start" }]}>
                 <TextInput value={s} onChangeText={(t) => setSteps(steps.map((x, j) => (j === i ? t : x)))} maxLength={300}
-                  placeholder={i === 0 ? "Get there and get set up" : "The payoff"} placeholderTextColor={colors.ink3} style={ui.in} />
+                  multiline scrollEnabled={false} blurOnSubmit
+                  onContentSizeChange={(e) => { const h = e.nativeEvent.contentSize.height; setStepH((prev) => { const n = [...prev]; n[i] = h; return n; }); }}
+                  placeholder={i === 0 ? "Get there and get set up" : "The payoff"} placeholderTextColor={colors.ink3}
+                  style={[ui.in, { height: Math.max(22, stepH[i] ?? 22), lineHeight: 22, paddingTop: 0, paddingBottom: 0, textAlignVertical: "top" }]} />
               </View>
             </View>
           ))}
