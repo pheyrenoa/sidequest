@@ -12,18 +12,20 @@ Best epoch by validation loss; writes the adapter (~20 MB) plus train/val loss c
 from __future__ import annotations
 
 import argparse
+import os
 import json
 import math
 import random
 import time
 from pathlib import Path
 
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 import torch
 from peft import LoraConfig, get_peft_model
 from transformers import AutoModelForCausalLM, AutoTokenizer, get_cosine_schedule_with_warmup
 
 BASE = "Qwen/Qwen2.5-1.5B-Instruct"
-MAX_LEN = 1536
+MAX_LEN = 2048  # longest D4 example is ~1,700 tokens; longer ones are skipped, never cut
 
 
 def load(path: Path) -> list[dict]:
@@ -36,8 +38,9 @@ def encode(tok, messages: list[dict]) -> dict:
     full_ids = tok.apply_chat_template(messages, tokenize=True)
     if hasattr(prompt_ids, "input_ids"):  # some tokenizer versions return a BatchEncoding
         prompt_ids, full_ids = prompt_ids["input_ids"], full_ids["input_ids"]
-    full_ids = full_ids[:MAX_LEN]
-    labels = [-100] * min(len(prompt_ids), len(full_ids)) + full_ids[len(prompt_ids):]
+    if len(full_ids) > MAX_LEN:  # cutting would drop the answer, the only part with a loss
+        return None
+    labels = [-100] * len(prompt_ids) + full_ids[len(prompt_ids):]
     return {"input_ids": full_ids, "labels": labels}
 
 
@@ -65,8 +68,8 @@ def main() -> None:
     ap.add_argument("--out", required=True)
     ap.add_argument("--epochs", type=int, default=3)
     ap.add_argument("--lr", type=float, default=2e-4)
-    ap.add_argument("--batch", type=int, default=4)
-    ap.add_argument("--grad-accum", type=int, default=4)
+    ap.add_argument("--batch", type=int, default=1)  # 1 × 16 accumulation fits a 16 GB T4
+    ap.add_argument("--grad-accum", type=int, default=16)
     ap.add_argument("--seed", type=int, default=13)
     args = ap.parse_args()
     torch.manual_seed(args.seed)
@@ -76,8 +79,8 @@ def main() -> None:
 
     tok = AutoTokenizer.from_pretrained(BASE)
     pad_id = tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id
-    train = [encode(tok, r["messages"]) for r in load(data / "train.jsonl")]
-    val = [encode(tok, r["messages"]) for r in load(data / "val.jsonl")]
+    train = [e for r in load(data / "train.jsonl") if (e := encode(tok, r["messages"]))]
+    val = [e for r in load(data / "val.jsonl") if (e := encode(tok, r["messages"]))]
     print(f"train {len(train)} / val {len(val)} examples; max tokens {max(len(r['input_ids']) for r in train)}")
 
     dtype = torch.bfloat16 if torch.cuda.is_available() and torch.cuda.is_bf16_supported() else torch.float16
