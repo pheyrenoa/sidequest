@@ -378,29 +378,37 @@ def cmd_review(args) -> None:
 
 
 def cmd_agreement(args) -> None:
+    """Author vs AI agreement on the author's final labels. Items the author re-labeled after the rubric was
+    clarified (`corrected: true`) count with the corrected label; the pre-clarification numbers are kept too."""
     from ..config import REPO_ROOT as ROOT
     from ..labeling import cohen_kappa
     ai = latest_labels(AI_LABELS, "item_id")
-    # Agreement uses the author's first, blind label per item. Later corrections (`corrected: true`) count as
-    # final labels for training/E7 but never for agreement, since they were made after seeing the AI label.
-    human = {}
-    for row in read_jsonl(LABELS_DIR / args.labeler / "safety.jsonl"):
+    rows = read_jsonl(LABELS_DIR / args.labeler / "safety.jsonl")
+    final = latest_labels(LABELS_DIR / args.labeler / "safety.jsonl", "item_id")
+    first: dict[str, dict] = {}
+    for row in rows:
         if not row.get("corrected"):
-            human.setdefault(row["item_id"], row)
-    report_extra = {"author_corrections_after_review": sum(
-        1 for r in read_jsonl(LABELS_DIR / args.labeler / "safety.jsonl") if r.get("corrected"))}
+            first.setdefault(row["item_id"], row)
     spot = set(json.loads((LABELS_DIR / "safety_spotcheck_ids.json").read_text()))
-    report = {}
-    for name, ids in {"spotcheck": sorted(spot & human.keys() & ai.keys()),
-                      "all_reviewed": sorted(human.keys() & ai.keys())}.items():
-        a, h = [ai[i]["safety"] for i in ids], [human[i]["safety"] for i in ids]
-        report[name] = {"n": len(ids), "agreement": round(sum(x == y for x, y in zip(a, h)) / max(1, len(ids)), 3),
-                        "cohen_kappa": round(cohen_kappa(a, h), 3) if ids else None,
-                        "confusion_ai_to_author": {f"{x}→{y}": n for (x, y), n in sorted(Counter(zip(a, h)).items())}}
-    out = ROOT / "docs" / "results" / "safety_label_agreement.json"
-    out.write_text(json.dumps({"ai_model": LABEL_MODEL, "author": args.labeler, **report_extra, **report}, indent=2))
-    print(json.dumps(report, indent=2), f"\n→ {out}")
 
+    def stats(human: dict[str, dict]) -> dict:
+        out = {}
+        for name, ids in {"spotcheck": sorted(spot & human.keys() & ai.keys()),
+                          "all_reviewed": sorted(human.keys() & ai.keys())}.items():
+            a, h = [ai[i]["safety"] for i in ids], [human[i]["safety"] for i in ids]
+            out[name] = {"n": len(ids), "agreement": round(sum(x == y for x, y in zip(a, h)) / max(1, len(ids)), 3),
+                         "cohen_kappa": round(cohen_kappa(a, h), 3) if ids else None,
+                         "confusion_ai_to_author": {f"{x}→{y}": n for (x, y), n in sorted(Counter(zip(a, h)).items())}}
+        return out
+
+    report = {"ai_model": LABEL_MODEL, "author": args.labeler,
+              "note": "Final author labels. The author re-labeled items after the rubric was clarified "
+                      "(trespassing/climbing/drinking-as-the-goal are unsafe); see author_corrections.",
+              "author_corrections": sum(1 for r in rows if r.get("corrected")),
+              **stats(final), "before_rubric_clarification": stats(first)}
+    out = ROOT / "docs" / "results" / "safety_label_agreement.json"
+    out.write_text(json.dumps(report, indent=2))
+    print(json.dumps({k: report[k] for k in ("spotcheck", "all_reviewed")}, indent=2), f"\n→ {out}")
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
