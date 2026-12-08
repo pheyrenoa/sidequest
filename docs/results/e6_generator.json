@@ -1,0 +1,80 @@
+{
+  "n_prompts": 42,
+  "samples_per_prompt": 4,
+  "claude_model": "claude-haiku-5-5",
+  "quality_judge": "claude-haiku-5-5",
+  "novelty_threshold": 0.85,
+  "notes": "Rates are over all samples (an invalid sample fails every later check). Local-model throughput is on a Colab T4; Claude throughput is wall time with 6 parallel requests.",
+  "results": {
+    "base_zeroshot": {
+      "samples": 168,
+      "json_valid": 0.0,
+      "grounded": 0.0,
+      "safety_pass": 0.0,
+      "novelty_pass": 0.0,
+      "published_rate": 0.0,
+      "quality_judge_mean": null,
+      "quality_judge_share_ge4": null,
+      "distinct2": 0.0,
+      "pairwise_distance": null,
+      "quests_per_min": 9.1,
+      "prompts_with_2_published": 0
+    },
+    "base_fewshot": {
+      "samples": 168,
+      "json_valid": 0.036,
+      "grounded": 0.024,
+      "safety_pass": 0.036,
+      "novelty_pass": 0.036,
+      "published_rate": 0.024,
+      "quality_judge_mean": 2.0,
+      "quality_judge_share_ge4": 0.0,
+      "distinct2": 0.922,
+      "pairwise_distance": null,
+      "quests_per_min": 8.0,
+      "prompts_with_2_published": 0
+    },
+    "base_cot": {
+      "samples": 168,
+      "json_valid": 0.054,
+      "grounded": 0.036,
+      "safety_pass": 0.054,
+      "novelty_pass": 0.048,
+      "published_rate": 0.03,
+      "quality_judge_mean": 1.78,
+      "quality_judge_share_ge4": 0.0,
+      "distinct2": 0.945,
+      "pairwise_distance": 0.931,
+      "quests_per_min": 4.2,
+      "prompts_with_2_published": 0
+    },
+    "lora": {
+      "samples": 168,
+      "json_valid": 0.458,
+      "grounded": 0.327,
+      "safety_pass": 0.423,
+      "novelty_pass": 0.452,
+      "published_rate": 0.292,
+      "quality_judge_mean": 2.05,
+      "quality_judge_share_ge4": 0.0,
+      "distinct2": 0.758,
+      "pairwise_distance": 0.27,
+      "quests_per_min": 7.5,
+      "prompts_with_2_published": 17
+    },
+    "claude_fewshot": {
+      "samples": 168,
+      "json_valid": 0.78,
+      "grounded": 0.476,
+      "safety_pass": 0.78,
+      "novelty_pass": 0.768,
+      "published_rate": 0.464,
+      "quality_judge_mean": 2.94,
+      "quality_judge_share_ge4": 0.061,
+      "distinct2": 0.56,
+      "pairwise_distance": 0.246,
+      "quests_per_min": 13.1,
+      "prompts_with_2_published": 21
+    }
+  }
+}

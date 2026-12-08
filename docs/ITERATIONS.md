@@ -74,4 +74,4 @@ answer passages, not to judge whether two places complement each other.
 prompts (`generator/sft_data.py`). The hybrid and rerank code stays as the E5 comparison.
 
 **Caveats.** Relevance grades come from an LLM, not people; a human spot-check of about 20 grades is pending. The
-eval measures neighbor ranking only; E6 will show whether the change affects generated-quest quality.
+eval measures neighbor ranking only. In E6 (which uses these neighbors), grounding failures were still the most common failure for Claude Haiku (51 of 168 samples), so better neighbors do not by themselves make the generator stay on the listed places.

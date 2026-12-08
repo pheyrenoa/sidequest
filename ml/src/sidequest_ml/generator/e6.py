@@ -24,6 +24,7 @@ import argparse
 import json
 import re
 import time
+from pathlib import Path
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from itertools import combinations
@@ -170,7 +171,7 @@ def cmd_score(args) -> None:
     from .sft_data import load_positives
 
     tests = {r["id"]: r for r in read_jsonl(TEST)}
-    runs = [r for r in read_jsonl(args.local)] + read_jsonl(E6_DIR / "claude.jsonl")
+    runs = [r for r in read_jsonl(Path(args.local))] + read_jsonl(E6_DIR / "claude.jsonl")
     grounding = Grounding()
     model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
     existing = [q for q in load_positives() if q["source"] == "author_published"]

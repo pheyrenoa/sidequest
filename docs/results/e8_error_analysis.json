@@ -1,6 +1,32 @@
 {
   "generator": {
-    "pending": "run E6 scoring first"
+    "base_zeroshot": {
+      "invalid JSON": 168
+    },
+    "base_fewshot": {
+      "invalid JSON": 162,
+      "ungrounded": 2,
+      "published": 4
+    },
+    "base_cot": {
+      "invalid JSON": 159,
+      "published": 5,
+      "ungrounded": 3,
+      "not novel": 1
+    },
+    "lora": {
+      "published": 49,
+      "invalid JSON": 91,
+      "ungrounded": 22,
+      "unsafe": 5,
+      "not novel": 1
+    },
+    "claude_fewshot": {
+      "published": 78,
+      "invalid JSON": 37,
+      "ungrounded": 51,
+      "not novel": 2
+    }
   },
   "safety": {
     "confusion": {
@@ -48,12 +74,6 @@
   },
   "recommender": {
     "by_history_length": {
-      "1–2": {
-        "two_tower": null,
-        "popularity": null,
-        "random": null,
-        "users": 0
-      },
       "3–5": {
         "two_tower": 0.16858646188850968,
         "popularity": 0.039462457337883956,
