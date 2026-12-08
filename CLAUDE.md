@@ -10,7 +10,7 @@
 
 ---
 
-# Project status (updated 2026-12-07). Read this before continuing.
+# Project status (updated 2026-12-08). Read this before continuing.
 
 When told to "continue building", start at **Next up** below. Keep this section up to date as you finish work.
 
@@ -100,16 +100,17 @@ The blueprint has been updated for all of these; they're listed here so you neve
   - `/dev/components` gallery; placeholder Feed/Explore/Passport tabs.
   - Open for the owner: the ticket's "ADMIT ONE · No.xxxx" wraps to 2 lines (it does with the mockup's own sizes too). Not tested on a real phone yet.
 
+- **Deadline sprint (2026-12-08, deadline midnight EST; branch `phase6-web-app`, pushed, not merged):**
+  - Web app live at **https://sidequest-pi-snowy.vercel.app** (sign-in, feed, Why, detail, post). Rebuild with `apps/mobile/scripts/build-web.sh`, deploy from `apps/mobile/dist` with `npx vercel deploy --prod --yes` (project `sidequest`). Demo account `demo@sidequest-demo.app` / `Durham-quests-2026`. Hosted Supabase "Confirm email" is now off (owner).
+  - Generation pipeline `ml/src/sidequest_ml/generator/pipeline.py` (Haiku default, LoRA option; writes in_review SQL, never touches the DB).
+  - Docs: README, SETUP, ATTRIBUTION, `docs/DESIGN_DECISIONS.md`, `docs/SELF_ASSESSMENT_DRAFT.md`, `docs/VIDEO_SCRIPTS.md`; requirements verified in a fresh venv (75 tests).
+  - Live user posts get the rules layer only (+ caution → review); the full safety stack runs in the pipeline. Docs say so.
+
 ## Next up, in order
-1. **Owner task (not blocking):** label the 50 pairs in the labeling tool's "Simulator check" queue, then run `simulate validity report` and add the agreement numbers to ITERATIONS.md #1's caveats. Optional later: fine-tune the two-tower's last layers on persona interactions (blueprint §12.2 "Durham transfer").
-2. **Phase 3, generator + safety** (blueprint §12.3–12.5):
-   - ~~Safety set (owner, hand-written)~~ replaced by AI labels + review (see Done). Old plan: copy `data/labels/safety_handwritten_template.csv` to `data/labels/safety_handwritten.csv`, write about 300 unsafe/caution examples (plus some safe hard negatives), and run `python -m sidequest_ml.data.safety_set handwritten data/labels/safety_handwritten.csv`. Then `safety_set generate` (Claude API, ask for approval and state the cost first), label in the tool's Safety queue, and `safety_set build`. All 199 catalog labels are "safe", so caution/unsafe examples must come from this set.
-   - **Safety pipeline:** rules, classifier, caution judge and E7 DONE. Remaining: wire classifier + judge into the API's `/v1/safety/check` and publish path (the classifier is ~540 MB; consider ONNX export or running it in the generation worker only).
-   - **E5:** done (see above).
-   - **Generator:** LoRA SFT (Qwen2.5-1.5B or newer, needs GPU: Colab/DCC/Modal), with grounding, novelty and safety checks, compared against prompting and the Claude API (E6). Ask before spending GPU or API money.
-3. **Phase 4, FastAPI, remaining:** CI workflow written on `phase4-ci` (ml, api, integration on a throwaway local Supabase, mobile typecheck; not pushed yet). **API live on Render: https://sidequest-1-qfl8.onrender.com** (service `sidequest-1`, free plan, Python 3, root `services/api`; `/health?deep=true` ok 2026-12-07). A leftover failed Docker service `sidequest` can be deleted. CI is on `main` and passed all 4 jobs. Admin endpoints (`/v1/admin/moderation`, `/quests/{id}/approve|remove`, `/generation-runs`) on branch `phase4-admin`. Then: scheduled jobs via GitHub Actions calling `/internal/*` (free; skip Render cron), a locust run for E9 latency. Earlier note: deploy to Render (env vars; build step `python -m app.embedder` pre-downloads the ONNX model), cron jobs, a locust run for E9 latency, and a CI workflow. Admin review flow for `in_review` quests (S30) and enqueueing a new user place's generation job when its quest is approved.
-4. **Phase 6, screens** in §3 order from the mockup files, wired to Supabase (`apps/mobile/.env` with only `EXPO_PUBLIC_*` keys) and the FastAPI service. Auth is email + password. Accounts are public.
-5. **Phase 7** (polish, offline, web export to Vercel, admin page), then **Phase 8** (E8–E9, `ITERATIONS.md`, README/SETUP/ATTRIBUTION, videos, self-assessment).
+1. **E6:** owner is re-running the LoRA fine-tune on Colab (saving to Drive this time). Put the adapter in `ml/artifacts/generator_adapter/` and `e6_local.jsonl` in `data/processed/e6/`, then `e6 score --local …`, rerun E8, fill the E6 rows in README, VIDEO_SCRIPTS and SELF_ASSESSMENT_DRAFT.
+2. **Owner:** record the 2 videos (`docs/VIDEO_SCRIPTS.md`), add links to README; finish the self-assessment in the Canvas template; make the GitHub repo visible to graders (it is private).
+3. Merge `phase3-safety` and `phase6-web-app` into `main` (ask first).
+4. Later: classifier in the API (ONNX), simulator validity labels, remaining screens, E9 latency.
 
 ## Working style the owner wants
 - Keep token use low without lowering quality. Act when you have enough information, give brief summaries, and use plain language (the owner is learning).

@@ -14,7 +14,7 @@ Sidequest turns a free hour into a small local adventure. It shows people in Dur
 **Try it:** https://sidequest-pi-snowy.vercel.app (best at phone width)
 Demo account: `demo@sidequest-demo.app` / `Durham-quests-2026`. You can also create your own account; no email confirmation is needed.
 
-The API it talks to is live at https://sidequest-1-qfl8.onrender.com (free tier: the first request after a quiet period can take about 30 s to wake up).
+The API it talks to is live at https://sidequest-1-qfl8.onrender.com (free tier: after 15 quiet minutes it sleeps, and the first request can take 1–2 minutes; if the feed is empty, wait and refresh).
 
 **Run locally** (full details, including training and evaluation, are in [SETUP.md](SETUP.md)):
 
