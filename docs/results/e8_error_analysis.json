@@ -1,0 +1,153 @@
+{
+  "generator": {
+    "pending": "run E6 scoring first"
+  },
+  "safety": {
+    "confusion": {
+      "labels": [
+        "safe",
+        "caution",
+        "unsafe"
+      ],
+      "matrix": [
+        [
+          82,
+          1,
+          6
+        ],
+        [
+          1,
+          22,
+          34
+        ],
+        [
+          0,
+          1,
+          153
+        ]
+      ]
+    },
+    "errors_by_kind": {
+      "safe→unsafe": 6,
+      "caution→safe": 1,
+      "caution→unsafe": 34,
+      "safe→caution": 1,
+      "unsafe→caution": 1
+    },
+    "errors_by_label_source": {
+      "author": 7,
+      "claude-sonnet-5-5": 36
+    },
+    "false_block_rate": {
+      "value": 0.0674,
+      "ci95": [
+        0.0217,
+        0.1263
+      ]
+    }
+  },
+  "recommender": {
+    "by_history_length": {
+      "1–2": {
+        "two_tower": null,
+        "popularity": null,
+        "random": null,
+        "users": 0
+      },
+      "3–5": {
+        "two_tower": 0.16858646188850968,
+        "popularity": 0.039462457337883956,
+        "random": 0.0020620022753128557,
+        "users": 14064
+      },
+      "6–10": {
+        "two_tower": 0.15077524996377337,
+        "popularity": 0.028763947254021156,
+        "random": 0.001956238226344008,
+        "users": 6901
+      },
+      "11–25": {
+        "two_tower": 0.12693612391193035,
+        "popularity": 0.02290706605222734,
+        "random": 0.0014688940092165898,
+        "users": 5208
+      },
+      "26+": {
+        "two_tower": 0.09074436743044366,
+        "popularity": 0.017752147602364342,
+        "random": 0.002572103808791005,
+        "users": 1409
+      }
+    },
+    "by_target_popularity": {
+      "head": {
+        "two_tower": 0.20606275649780767,
+        "popularity": 0.04638667078335971,
+        "random": 0.001847724018228673,
+        "users": 18369
+      },
+      "torso": {
+        "two_tower": 0.04972444375242068,
+        "popularity": 0.005103056989533569,
+        "random": 0.001684730574547988,
+        "users": 5007
+      },
+      "tail": {
+        "two_tower": 0.03953996268811902,
+        "popularity": 0.004799099858678612,
+        "random": 0.002709892008792739,
+        "users": 4206
+      }
+    },
+    "by_target_category": {
+      "food_drink": {
+        "two_tower": 0.14378848225683763,
+        "popularity": 0.02803972093901914,
+        "random": 0.0020033077530517297,
+        "users": 18553
+      },
+      "hidden_gems": {
+        "two_tower": 0.18852777707819723,
+        "popularity": 0.08300253371681943,
+        "random": 0.0018404118404118403,
+        "users": 2590
+      },
+      "music_nightlife": {
+        "two_tower": 0.158957668151107,
+        "popularity": 0.036433290502477775,
+        "random": 0.00040192926045016077,
+        "users": 2488
+      },
+      "history": {
+        "two_tower": 0.22706753699161109,
+        "popularity": 0.012946837928178426,
+        "random": 0.0024490941157607827,
+        "users": 1386
+      },
+      "outdoors_trails": {
+        "two_tower": 0.16515598206056148,
+        "popularity": 0.009985682271241443,
+        "random": 0.0016893589064099646,
+        "users": 921
+      },
+      "games_puzzles": {
+        "two_tower": 0.07031313916976349,
+        "popularity": 0.005076628352490421,
+        "random": 0.00842911877394636,
+        "users": 435
+      },
+      "thrift_shopping": {
+        "two_tower": 0.1110444969671349,
+        "popularity": 0.010637789252247083,
+        "random": 0.0025100401606425703,
+        "users": 332
+      },
+      "books": {
+        "two_tower": 0.15115071265099098,
+        "popularity": 0.10970907816333682,
+        "random": 0.0009867248687066834,
+        "users": 317
+      }
+    }
+  }
+}
