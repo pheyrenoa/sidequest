@@ -1,21 +1,25 @@
 <!-- AI-assisted: Claude Code; reviewed/modified by Phey. -->
 # Setup
 
-How to run Sidequest locally and keep the hosted Supabase project in sync. More sections (Expo app, FastAPI,
-training) are added as those phases are built.
+How to run Sidequest locally, reproduce every experiment, and deploy. The fastest way to *see* it is the web app
+in the README Quick Start; everything below is for running or rebuilding it yourself.
+
+Contents: prerequisites · secrets · Supabase (local + hosted) · ML data · experiments E1–E8 · generator (LoRA on a
+GPU) · generation pipeline · API · app (phone + web) · web deploy.
 
 ## Prerequisites
 
-- Node ≥ 22.13, Python ≥ 3.11, Docker Desktop, Supabase CLI (`supabase --version`)
+- Node ≥ 22.13, Python 3.13 (3.11+ works), Docker Desktop, Supabase CLI (`supabase --version`)
+- For the generator fine-tune only: a CUDA GPU with ≥ 16 GB (a free Colab T4 works)
 - Expo Go (SDK 58) on your phone
 
 ## Secrets
 
 Copy `.env.example` to `.env` in the repo root and fill in values. `.env` is gitignored; never commit it.
 
-- `ANTHROPIC_API_KEY`: used only by the scripts in `ml/` (quest drafting, judge, safety set). The ML scripts read
-  it from `.env` automatically. It never goes in Supabase or in the app; later the FastAPI service gets it as a
-  Render environment variable.
+- `ANTHROPIC_API_KEY`: used by the scripts in `ml/` (quest drafting, judges, simulator, safety labels, generator)
+  and by the API's publish quality judge. The ML scripts read it from `.env` automatically. It never goes in
+  Supabase or in the app; the FastAPI service gets it as a Render environment variable.
 - Anything starting with `EXPO_PUBLIC_` is bundled into the app and visible to anyone. Never put secret keys there.
 
 ## Local Supabase
@@ -89,7 +93,7 @@ the history drifts again. Add a file in `supabase/migrations/` and `db push` it.
 See `docs/DATASET.md`. In short:
 
 ```bash
-cd ml && python3 -m venv .venv && .venv/bin/pip install -e ".[dev,labeling]"
+cd ml && python3.13 -m venv .venv && .venv/bin/pip install -r ../requirements.txt && .venv/bin/pip install -e ".[dev,labeling,train]"
 .venv/bin/python -m sidequest_ml.data.build_places
 .venv/bin/python -m sidequest_ml.data.draft_quests submit      # then: collect, judge
 .venv/bin/streamlit run labeling/app.py
@@ -122,3 +126,79 @@ cp ../../.env.example .env                            # fill in the API section 
 - Without `UPSTASH_REDIS_REST_*` the cache and rate limits are in memory (fine for one local process).
 - Integration test against the local stack (after `supabase db reset`):
   `INTEGRATION_SUPABASE_URL=http://127.0.0.1:54321 INTEGRATION_DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres INTEGRATION_PUBLISHABLE_KEY=<publishable key from supabase status> .venv/bin/pytest -q tests/test_integration.py`
+
+## Experiments (E1–E8)
+
+All commands run from `ml/` with the venv above; each writes its JSON (and figures) to `docs/results/`. Steps that
+call the Claude API say so; their outputs are cached in `data/processed/` so reruns are free.
+
+| Exp | What | Command(s) |
+|---|---|---|
+| data | Yelp proxy (download the Yelp Open Dataset JSON into `data/raw/yelp/` first) | `.venv/bin/python -m sidequest_ml.data.yelp` |
+| E3 → E1 → E2 | tuning grid, baselines vs two-tower (warm + cold start), ablation | `.venv/bin/python -m sidequest_ml.recsys.experiments all` |
+| replay | LinUCB offline replay on Yelp | `.venv/bin/python -m sidequest_ml.recsys.replay` |
+| E4 | simulated personas (Claude Haiku 5.5 via Message Batches) then offline sessions | `.venv/bin/python -m sidequest_ml.simulation.simulate judge submit`, `… judge collect`, `… run` |
+| E5 | neighbor retrieval (Haiku grades, about $0.05) | `.venv/bin/python -m sidequest_ml.retrieval.embedder_eval build`, `… judge`, `… run` |
+| E7 | safety classifier + ablation (train on CPU on 8 GB Macs: `SAFETY_DEVICE=cpu`) | `.venv/bin/python -m sidequest_ml.data.safety_set build`, `SAFETY_DEVICE=cpu .venv/bin/python -m sidequest_ml.safety.classifier train`, `.venv/bin/python -m sidequest_ml.safety.e7` |
+| E6 | generator comparison (needs the GPU outputs below) | `.venv/bin/python -m sidequest_ml.generator.e6 claude`, then `… e6 score --local ../data/processed/e6/e6_local.jsonl` |
+| E8 | error analysis (after E6 scoring for the generator part) | `.venv/bin/python -m sidequest_ml.eval.error_analysis` |
+
+The safety classifier weights (`ml/artifacts/safety_clf/`, 541 MB) and the generator adapter are not in git;
+rerun the training commands to recreate them.
+
+## Generator fine-tune (LoRA, GPU)
+
+1. Build the D4 examples locally: `.venv/bin/python -m sidequest_ml.generator.sft_data` →
+   `data/processed/sft/{train,val,test}.jsonl`.
+2. On Colab (T4, 16 GB): upload `train.jsonl`, `val.jsonl`, `test.jsonl`, `ml/training/sft_generator.py` and
+   `ml/training/e6_generate.py`, then `pip install peft accelerate`. Mount Google Drive and write outputs there,
+   so a disconnected runtime doesn't lose them:
+   ```bash
+   python sft_generator.py --data /content --out /content/drive/MyDrive/sidequest/generator_adapter
+   python e6_generate.py --test /content/test.jsonl --adapter /content/drive/MyDrive/sidequest/generator_adapter \
+       --out /content/drive/MyDrive/sidequest/e6_local.jsonl      # resumable
+   ```
+3. Download the adapter to `ml/artifacts/generator_adapter/` and `e6_local.jsonl` to `data/processed/e6/`, then
+   run E6 scoring above.
+
+## Generation pipeline
+
+Retrieve neighbors → generate → schema → grounding → safety → novelty → quality, for places with no quest yet.
+It writes a log of every candidate and an idempotent SQL file of the accepted quests (status `in_review`) to
+`data/processed/generated/`; nothing touches the database until you apply that file and approve the quests.
+
+```bash
+.venv/bin/python -m sidequest_ml.generator.pipeline --places 5 --n 2          # Claude Haiku generator, a few cents
+.venv/bin/python -m sidequest_ml.generator.pipeline --generator lora --places 5 # LoRA adapter (GPU recommended)
+psql "$DATABASE_URL" -f ../data/processed/generated/<run>.sql                   # after reading it
+```
+
+## App (phone and web)
+
+```bash
+cd apps/mobile
+cp .env.example .env        # public Supabase URL/key + API URL only; never the service-role key
+npm install
+npx expo start              # scan the QR code with Expo Go (SDK 58); press w for the web version
+npx tsc --noEmit            # typecheck
+```
+
+Run it from `apps/mobile`, never from the repo root (the root `.env` holds secrets).
+
+## Web deploy (Vercel)
+
+```bash
+cd apps/mobile
+./scripts/build-web.sh                       # expo export -p web → dist/ (+ moves assets Vercel won't upload)
+cd dist && npx vercel link --yes --project sidequest && npx vercel deploy --prod --yes
+```
+
+The build is a single-page app; `vercel.json` sends every path to `index.html`. Vercel's uploader skips folders
+named `node_modules`, which is where Expo puts font files, so the build script moves them to `assets/nm`.
+
+## API deploy (Render)
+
+Web service, root `services/api`, Python 3, build `pip install -r requirements.txt && python -m app.embedder`,
+start `uvicorn app.main:app --host 0.0.0.0 --port $PORT`. Environment: `DATABASE_URL` (session pooler),
+`SUPABASE_URL`, `ANTHROPIC_API_KEY`, `INTERNAL_API_TOKEN`, `ENV=prod`, optional `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN`, `SENTRY_DSN` and `CORS_ORIGINS`.
+Check with `curl https://<service>.onrender.com/health?deep=true`.
