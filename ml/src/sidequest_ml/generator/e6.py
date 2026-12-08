@@ -76,8 +76,9 @@ def prompt_places(user: str) -> tuple[str | None, list[str]]:
 class Grounding:
     """Finds catalog place names in a quest. Names under 6 characters or made of common words are ignored."""
 
-    def __init__(self):
-        names = {p["name"] for p in read_jsonl(PROCESSED_DIR / "places.jsonl")}
+    def __init__(self, names: set[str] | None = None):
+        if names is None:
+            names = {p["name"] for p in read_jsonl(PROCESSED_DIR / "places.jsonl")}
         generic = {"park", "the park", "library", "starbucks", "trail", "museum", "garden", "cafe", "coffee"}
         self.names = sorted((n for n in names if len(n) >= 6 and n.lower() not in generic), key=len, reverse=True)
         self.rx = [(n, re.compile(r"\b" + re.escape(n.lower()) + r"\b")) for n in self.names]

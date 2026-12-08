@@ -23,8 +23,8 @@ def test_prompt_places():
 
 
 def test_grounding_flags_unlisted_catalog_place():
-    g = Grounding()
-    other = next(n for n in g.names if "trail" in n.lower() or "museum" in n.lower())
+    g = Grounding({"Museum of Life and Science", "Golden Belt Arts", "Park"})  # no data files needed (CI)
+    other = "Museum of Life and Science"
     q = {**Q, "steps": ["Start here", f"Then walk to {other}"]}
     assert g.ok(q, other, []) and g.ok(q, "Somewhere", [other])
     assert not g.ok(q, "Somewhere", [])
