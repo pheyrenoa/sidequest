@@ -381,7 +381,14 @@ def cmd_agreement(args) -> None:
     from ..config import REPO_ROOT as ROOT
     from ..labeling import cohen_kappa
     ai = latest_labels(AI_LABELS, "item_id")
-    human = latest_labels(LABELS_DIR / args.labeler / "safety.jsonl", "item_id")
+    # Agreement uses the author's first, blind label per item. Later corrections (`corrected: true`) count as
+    # final labels for training/E7 but never for agreement, since they were made after seeing the AI label.
+    human = {}
+    for row in read_jsonl(LABELS_DIR / args.labeler / "safety.jsonl"):
+        if not row.get("corrected"):
+            human.setdefault(row["item_id"], row)
+    report_extra = {"author_corrections_after_review": sum(
+        1 for r in read_jsonl(LABELS_DIR / args.labeler / "safety.jsonl") if r.get("corrected"))}
     spot = set(json.loads((LABELS_DIR / "safety_spotcheck_ids.json").read_text()))
     report = {}
     for name, ids in {"spotcheck": sorted(spot & human.keys() & ai.keys()),
@@ -391,7 +398,7 @@ def cmd_agreement(args) -> None:
                         "cohen_kappa": round(cohen_kappa(a, h), 3) if ids else None,
                         "confusion_ai_to_author": {f"{x}→{y}": n for (x, y), n in sorted(Counter(zip(a, h)).items())}}
     out = ROOT / "docs" / "results" / "safety_label_agreement.json"
-    out.write_text(json.dumps({"ai_model": LABEL_MODEL, "author": args.labeler, **report}, indent=2))
+    out.write_text(json.dumps({"ai_model": LABEL_MODEL, "author": args.labeler, **report_extra, **report}, indent=2))
     print(json.dumps(report, indent=2), f"\n→ {out}")
 
 

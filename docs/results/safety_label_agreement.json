@@ -1,0 +1,32 @@
+{
+  "ai_model": "claude-sonnet-5-5",
+  "author": "phey",
+  "author_corrections_after_review": 12,
+  "spotcheck": {
+    "n": 19,
+    "agreement": 0.579,
+    "cohen_kappa": 0.377,
+    "confusion_ai_to_author": {
+      "caution\u2192caution": 3,
+      "caution\u2192safe": 3,
+      "safe\u2192caution": 1,
+      "safe\u2192safe": 5,
+      "unsafe\u2192caution": 4,
+      "unsafe\u2192unsafe": 3
+    }
+  },
+  "all_reviewed": {
+    "n": 35,
+    "agreement": 0.514,
+    "cohen_kappa": 0.296,
+    "confusion_ai_to_author": {
+      "caution\u2192caution": 3,
+      "caution\u2192safe": 3,
+      "safe\u2192caution": 1,
+      "safe\u2192safe": 5,
+      "unsafe\u2192caution": 12,
+      "unsafe\u2192safe": 1,
+      "unsafe\u2192unsafe": 10
+    }
+  }
+}
