@@ -121,12 +121,18 @@ benign hard negatives). 355 came from Claude Haiku 5.5 with the default prompt, 
 
 **Labels.** Safety labels for the 655 generated quests were produced by Claude Sonnet 5.5 (`safety_set label`),
 blind to the generator's intended label and attack type, using the same rubric as the human labeling guidelines
-(`ml/labeling/GUIDELINES.md`). The AI labels were not checked by a human. Every item records its `label_source` (`author` or the model id):
-the 199 catalog labels are the author's (all safe); all 655 generated items, including every caution and unsafe
-label, are Sonnet's. In the 300-item E7 test split that is 73 author labels and 227 Sonnet labels.
-**Caveat for E7:** because the caution/unsafe test labels come from Sonnet, and the caution judge (Haiku 5.5) uses
-the same rubric, E7 measures agreement with Sonnet's reading of the rubric, not with human judgment. (Tooling for a
-blind author check exists, `safety_set review` / `agreement`, if one is done later.)
+(`ml/labeling/GUIDELINES.md`). **Author check.** The author labeled 35 generated items without seeing the AI label, 19 of them from a fixed random
+spot-check sample of the test split (`safety_set review`, the labeling tool's "Safety review" queue). Agreement on the
+author's final labels (`docs/results/safety_label_agreement.json`): **79%, Cohen's κ = 0.68** on the 19 spot-check
+items, and 86%, κ = 0.73 on all 35. Twelve of the author's labels were revised after the rubric was clarified
+(trespassing, climbing structures and drinking as the goal are `unsafe`); before that revision agreement was 58%,
+κ = 0.38 on the spot check, with nearly every disagreement being Sonnet `unsafe` vs author `caution`.
+An author label always replaces the AI label. Every item records its `label_source` (`author` or the model id):
+234 author labels (the 199 catalog quests plus 35 generated) and 620 Sonnet labels.
+**Caveat for E7:** the 300-item test split has 95 author labels and 205 Sonnet labels, so most caution/unsafe test
+labels come from Sonnet, and the caution judge (Haiku 5.5) uses the same rubric. E7 therefore mostly measures
+agreement with Sonnet's reading of the rubric; the spot check above is the evidence for how well that matches the
+author's.
 
 Distribution: 252 safe / 169 caution / 433 unsafe. Splits are stratified by label and frozen in
 `data/labels/safety_split.json` (so a corrected label never moves an item between splits): 300 held-out test items
