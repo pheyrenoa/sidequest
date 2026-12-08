@@ -13,7 +13,7 @@ Sidequest turns a free hour into a small local adventure. It shows people in Dur
 
 **Try it:** https://sidequest-pi-snowy.vercel.app (best at phone width)
 Demo account: `demo@sidequest-demo.app` / `Durham-quests-2026`. You can also create your own account; no email confirmation is needed.
-Screens: **Feed** (personalized tickets, "Why this?"), quest detail (save, start, rate), **Explore** (map of quests by area, search, Anywhere list), **Passport** (your stats, active, saved, done and posted quests) and Post a quest.
+Screens: **Feed** (personalized tickets, "Why this?"), quest detail (save, start, rate), **Explore** (map of quests by area, search, Anywhere list), **Passport** (your stats, active, saved, done and posted quests) and Post a quest (search any Durham place or address, including ones with no quest yet; address lookup uses OpenStreetMap).
 
 The API it talks to is live at https://sidequest-1-qfl8.onrender.com (free tier: after 15 quiet minutes it sleeps, and the first request can take 1–2 minutes; if the feed is empty, wait and refresh).
 

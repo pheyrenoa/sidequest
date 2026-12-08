@@ -1,16 +1,15 @@
 // AI-assisted: Claude Code (Opus 5.5). Post a quest (design/mockup/Post.dc.html), simplified
 // for the deadline: no photos. POST /v1/quests/publish runs the safety layers and the quality judge server-side.
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { BackButton, Chip, Field, PrimaryButton, ui } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
-import { supabase } from "@/lib/supabase";
+import { searchDurhamMap, searchKnownPlaces, type KnownPlace, type NewPlace, type PlaceHit } from "@/lib/placeSearch";
 import { colors, fonts } from "@/theme/tokens";
 
-type Place = { id: string; name: string; address: string | null };
 type Result = { quest_id: string; status: string; safety: { label: string; reasons: string[] } };
 const MINUTES = [30, 60, 90, 120, 180];
 const PRICES = [["free", "Free"], ["budget", "Under $20"], ["splurge", "Splurge"]] as const;
@@ -22,8 +21,12 @@ export default function Post() {
   const [steps, setSteps] = useState(["", ""]);
   const [anywhere, setAnywhere] = useState(false);
   const [query, setQuery] = useState("");
-  const [matches, setMatches] = useState<Place[]>([]);
-  const [place, setPlace] = useState<Place | null>(null);
+  const params = useLocalSearchParams<{ place_id?: string; place_name?: string; place_address?: string }>();
+  const [matches, setMatches] = useState<KnownPlace[]>([]);
+  const [mapHits, setMapHits] = useState<NewPlace[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [place, setPlace] = useState<PlaceHit | null>(params.place_id && params.place_name
+    ? { kind: "known", id: params.place_id, name: params.place_name, address: params.place_address ?? null } : null);
   const [needs, setNeeds] = useState("");
   const [minutes, setMinutes] = useState(60);
   const [price, setPrice] = useState<"free" | "budget" | "splurge">("free");
@@ -33,11 +36,21 @@ export default function Post() {
   const [result, setResult] = useState<Result | null>(null);
 
   useEffect(() => {
-    if (anywhere || place || query.trim().length < 2) return setMatches([]);
+    if (anywhere || place || query.trim().length < 2) { setMatches([]); setMapHits([]); return; }
+    let live = true;
     const t = setTimeout(async () => {
-      const { data } = await supabase.from("places").select("id, name, address").ilike("name", `%${query.trim()}%`).limit(6);
-      setMatches((data as Place[]) ?? []);
-    }, 250);
+      setSearching(true);
+      const known = await searchKnownPlaces(query);
+      if (!live) return;
+      setMatches(known);
+      // Also look up the address on the map (OpenStreetMap), skipping places we already have.
+      const fromMap = await searchDurhamMap(query);
+      if (!live) return;
+      const have = new Set(known.map((k) => k.name.toLowerCase()));
+      setMapHits(fromMap.filter((m) => !have.has(m.name.toLowerCase())));
+      setSearching(false);
+    }, 450);
+    return () => { live = false; clearTimeout(t); };
     return () => clearTimeout(t);
   }, [query, anywhere, place]);
 
@@ -50,7 +63,9 @@ export default function Post() {
     setError(null);
     try {
       const r = await api<Result>("/v1/quests/publish", { method: "POST", body: JSON.stringify({
-        title: title.trim(), hook: hook.trim(), steps: cleanSteps, anywhere, place_id: anywhere ? null : place?.id,
+        title: title.trim(), hook: hook.trim(), steps: cleanSteps, anywhere,
+        place_id: !anywhere && place?.kind === "known" ? place.id : null,
+        new_place: !anywhere && place?.kind === "new" ? { name: place.name, address: place.address, lat: place.lat, lng: place.lng } : null,
         needs: anywhere ? needs.split(",").map((n) => n.trim()).filter(Boolean) : [],
         est_minutes: minutes, price_tier: price, group_size: who, setting: "either", tags: [],
       }) });
@@ -103,6 +118,7 @@ export default function Post() {
             <Pressable onPress={() => { setPlace(null); setQuery(""); }} style={{ marginTop: 12, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 14 }}>
               <Text style={{ fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink }}>{place.name}</Text>
               <Text style={{ fontFamily: fonts.body, fontSize: 13, color: colors.ink2, marginTop: 2 }}>{place.address ?? "Durham"} · tap to change</Text>
+              {place.kind === "new" && <Text style={{ fontFamily: fonts.body, fontSize: 12, color: colors.primary, marginTop: 6 }}>New to Sidequest: you'll be the first to post a quest here.</Text>}
             </Pressable>
           ) : (
             <>
@@ -113,6 +129,20 @@ export default function Post() {
                   {m.address && <Text style={{ fontFamily: fonts.body, fontSize: 13, color: colors.ink2 }}>{m.address}</Text>}
                 </Pressable>
               ))}
+              {mapHits.length > 0 && (
+                <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12, color: colors.ink2, marginTop: 14, marginBottom: 2 }}>MORE IN DURHAM (FROM THE MAP)</Text>
+              )}
+              {mapHits.map((m, i) => (
+                <Pressable key={`${m.lat},${m.lng},${i}`} onPress={() => setPlace(m)} style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: colors.line }}>
+                  <Text style={{ fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink }}>{m.name}</Text>
+                  <Text style={{ fontFamily: fonts.body, fontSize: 13, color: colors.ink2 }}>{m.address} · new place</Text>
+                </Pressable>
+              ))}
+              {query.trim().length >= 3 && !searching && matches.length === 0 && mapHits.length === 0 && (
+                <Text style={{ fontFamily: fonts.body, fontSize: 13, color: colors.ink2, marginTop: 10 }}>
+                  No Durham place found. Try the street address, like "123 W Main St".
+                </Text>
+              )}
             </>
           )}
 

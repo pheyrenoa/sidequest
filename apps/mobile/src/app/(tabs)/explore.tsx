@@ -2,17 +2,18 @@
 // Stylized map with numbered pins (quests grouped by area) · search · locate · post FAB ·
 // bottom sheet with "On the map" | "Anywhere" lists. Real published quests only.
 import { router, useFocusEffect } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View, type LayoutChangeEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, G, Path } from "react-native-svg";
 
+import { searchKnownPlaces, type KnownPlace } from "@/lib/placeSearch";
 import { supabase } from "@/lib/supabase";
 import { colors, fonts } from "@/theme/tokens";
 
 type Row = {
   id: string; title: string; anywhere: boolean; est_minutes: number; price_tier: string; source: string;
-  avg_rating: number | null; log_count: number; place_name: string | null; lng?: number; lat?: number;
+  avg_rating: number | null; log_count: number; place_id: string | null; place_name: string | null; lng?: number; lat?: number;
 };
 const COST: Record<string, string> = { free: "Free", budget: "Under $20", splurge: "Splurge" };
 const SHEET = 356;
@@ -30,7 +31,7 @@ export default function ExploreScreen() {
     (async () => {
       const [qs, pts] = await Promise.all([
         supabase.from("quests")
-          .select("id, title, anywhere, est_minutes, price_tier, source, avg_rating, log_count, place:places(name)")
+          .select("id, title, anywhere, est_minutes, price_tier, source, avg_rating, log_count, place_id, place:places(name)")
           .eq("status", "published").order("quality_blend", { ascending: false }).limit(300),
         supabase.rpc("quests_in_bbox", { min_lng: -79.3, min_lat: 35.8, max_lng: -78.6, max_lat: 36.3, lim: 500 }),
       ]);
@@ -43,6 +44,18 @@ export default function ExploreScreen() {
   }, []));
 
   const q = query.trim().toLowerCase();
+  // While searching, also offer Durham places that have no quest yet, so people can post the first one.
+  const [openPlaces, setOpenPlaces] = useState<KnownPlace[]>([]);
+  useEffect(() => {
+    if (q.length < 2) { setOpenPlaces([]); return; }
+    let live = true;
+    const t = setTimeout(async () => {
+      const hits = await searchKnownPlaces(q, 12);
+      const withQuest = new Set((rows ?? []).map((r) => r.place_id));
+      if (live) setOpenPlaces(hits.filter((p) => !withQuest.has(p.id)).slice(0, 8));
+    }, 300);
+    return () => { live = false; clearTimeout(t); };
+  }, [q, rows]);
   const match = (r: Row) => !q || r.title.toLowerCase().includes(q) || (r.place_name ?? "").toLowerCase().includes(q);
   const mapped = (rows ?? []).filter((r) => !r.anywhere && r.lng != null && match(r));
   const anywhere = (rows ?? []).filter((r) => r.anywhere && match(r));
@@ -135,7 +148,7 @@ export default function ExploreScreen() {
         </View>
         {rows === null ? <ActivityIndicator color={colors.primary} style={{ marginTop: 24 }} /> : (
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 16 }}>
-            {list.length === 0 && (
+            {list.length === 0 && !(tab === "map" && openPlaces.length) && (
               <Text style={{ fontFamily: fonts.body, fontSize: 14, color: colors.ink2, paddingVertical: 16 }}>
                 {q ? "No quests match that search." : "No quests here yet."}
               </Text>
@@ -161,6 +174,21 @@ export default function ExploreScreen() {
                 </Pressable>
               );
             })}
+            {tab === "map" && !inCluster && openPlaces.length > 0 && (
+              <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12, color: colors.ink2, marginTop: 14, marginBottom: 2 }}>NO QUEST HERE YET</Text>
+            )}
+            {tab === "map" && !inCluster && openPlaces.map((p) => (
+              <Pressable key={p.id} onPress={() => router.push({ pathname: "/post", params: { place_id: p.id, place_name: p.name, place_address: p.address ?? "" } })}
+                style={{ minHeight: 58, flexDirection: "row", alignItems: "center", gap: 12, borderBottomWidth: 1, borderColor: colors.line, paddingVertical: 8 }}>
+                <View style={{ width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: colors.ink3 }} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text numberOfLines={1} style={{ fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink }}>{p.name}</Text>
+                  <Text numberOfLines={1} style={{ fontFamily: fonts.body, fontSize: 12, color: colors.ink2 }}>{p.address ?? "Durham"}</Text>
+                </View>
+                <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12, color: "#FFFFFF", backgroundColor: colors.primary,
+                  borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, overflow: "hidden" }}>Post one</Text>
+              </Pressable>
+            ))}
           </ScrollView>
         )}
       </View>
