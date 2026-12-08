@@ -1,5 +1,5 @@
 -- AI-assisted: Claude Code; reviewed/modified by Phey.
--- Public accounts (owner decision 2026-11-29, replaces private accounts / blueprint C9):
+-- Public accounts (owner decision 2026-11-29, replaces the earlier private accounts):
 -- every profile, follower list and completed quest is visible to signed-in users, and following is instant
 -- (no request/accept step).
 

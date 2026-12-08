@@ -1,5 +1,5 @@
 // AI-assisted: Claude Code; reviewed/modified by Phey.
-// Three tabs: Feed · Explore · Passport (blueprint C6), with the mockup's custom TabBar.
+// Three tabs: Feed · Explore · Passport, with the mockup's custom TabBar.
 import { Tabs } from "expo-router";
 
 import { TabBar } from "@/components/TabBar";

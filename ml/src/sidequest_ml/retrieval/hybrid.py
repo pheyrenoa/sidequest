@@ -1,5 +1,5 @@
 # AI-assisted: Claude Code; reviewed/modified by Phey.
-"""Neighbor-place retrieval for the generator (APP_BLUEPRINT.md §12.4 (a)).
+"""Neighbor-place retrieval for the generator.
 
 Production path (chosen by E5, docs/ITERATIONS.md #2): geo filter (600 m) → dense MiniLM similarity → top 4.
 `retrieve_neighbors` below; in the API/worker the dense step is pgvector over `places.embedding`.

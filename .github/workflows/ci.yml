@@ -1,5 +1,5 @@
 # AI-assisted: Claude Code; reviewed/modified by Phey.
-# CI (APP_BLUEPRINT.md §9.1): ML tests, API unit tests (incl. the ONNX-vs-catalog embedding check), an
+# CI: ML tests, API unit tests (incl. the ONNX-vs-catalog embedding check), an
 # end-to-end run against a throwaway local Supabase (all migrations + seeds, real SQL and JWTs), and the app
 # typecheck. No secrets are needed: nothing here calls paid APIs.
 name: CI

@@ -20,7 +20,7 @@ def test_context_layout():
     assert quality_tilde(None) == 0.0 and quality_tilde(1.0) == -1.0 and quality_tilde(3.5) == 0.25
 
 
-def test_rewards_follow_blueprint():
+def test_reward_rule():
     assert reward("complete", 5) == pytest.approx(1.2)
     assert reward("complete", 1) == pytest.approx(0.8)
     assert reward("save") == 0.6 and reward("dismiss") == 0.0 and reward("ignored") == 0.0

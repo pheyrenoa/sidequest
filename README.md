@@ -125,4 +125,4 @@ Caveat: 205 of the 300 test labels are Claude Sonnet 5.5's (blind, same rubric);
 
 ## More
 
-[SETUP.md](SETUP.md) · [ATTRIBUTION.md](ATTRIBUTION.md) · [APP_BLUEPRINT.md](APP_BLUEPRINT.md) (full spec) · [design/mockup/](design/mockup/) (UI reference)
+[SETUP.md](SETUP.md) · [ATTRIBUTION.md](ATTRIBUTION.md) · [docs/DATASET.md](docs/DATASET.md) · [design/mockup/](design/mockup/) (UI reference)

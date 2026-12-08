@@ -1,5 +1,5 @@
 # AI-assisted: Claude Code (Opus 5.5) wrote this file; reviewed by Phey.
-"""LoRA SFT for the quest generator (APP_BLUEPRINT.md §12.4). Runs on one free GPU (Kaggle/Colab T4, 16 GB).
+"""LoRA SFT for the quest generator. Runs on one free GPU (Kaggle/Colab T4, 16 GB).
 
 Base: Qwen2.5-1.5B-Instruct. LoRA r=16, alpha=32, dropout 0.05 on q/k/v/o projections; 3 epochs; lr 2e-4 with
 cosine decay and 5% warmup; loss only on the assistant answer (the quest JSON), not on the prompt.

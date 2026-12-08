@@ -1,5 +1,5 @@
 # AI-assisted: Claude Code; reviewed/modified by Phey.
-"""D3 simulated personas (APP_BLUEPRINT.md §12.1): 190 from Yelp user clusters × attribute variation + 10 hand-written.
+"""D3 simulated personas: 190 from Yelp user clusters × attribute variation + 10 hand-written.
 
 Clusters: k-means (k = 38) on warm Yelp users' taste vectors [category distribution (12) ‖ price distribution (4)].
 Each centroid gives interests (categories above its average share) and a price lean; 5 deterministic variations of

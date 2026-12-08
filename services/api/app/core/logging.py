@@ -1,5 +1,5 @@
 # AI-assisted: Claude Code; reviewed/modified by Phey.
-"""Structured JSON logs with request_id, hashed user id and latency (§9.7). Raw user ids never hit the logs."""
+"""Structured JSON logs with request_id, hashed user id and latency. Raw user ids never hit the logs."""
 from __future__ import annotations
 
 import hashlib

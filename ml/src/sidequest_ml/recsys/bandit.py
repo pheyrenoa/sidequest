@@ -1,5 +1,5 @@
 # AI-assisted: Claude Code; reviewed/modified by Phey.
-"""Contextual re-ranker (APP_BLUEPRINT.md §12.2): per-user LinUCB + quality prior + diversity post-processing.
+"""Contextual re-ranker: per-user LinUCB + quality prior + diversity post-processing.
 
 Context x (d = 18) for a (user, quest) pair:
   [two-tower score, quality q̃, category group one-hot (8), cost, effort, est_minutes norm, distance norm,
@@ -7,7 +7,7 @@ Context x (d = 18) for a (user, quest) pair:
 crowd = the quest's smoothed global accept rate, centered on the catalog average (see crowd_score); added in the
 E4 follow-up iteration (docs/ITERATIONS.md) because popularity beat two-tower on the Durham catalog.
 Score = θᵀx + α·sqrt(xᵀA⁻¹x) + β·q̃, with θ = A⁻¹b per user (Li et al., WWW 2010).
-q̃ = (quality_blend − 3) / 2 ∈ [−1, 1], where quality_blend is the judge score blended with ratings (§12.2).
+q̃ = (quality_blend − 3) / 2 ∈ [−1, 1], where quality_blend is the judge score blended with ratings: (3·judge + n·avg_rating)/(3+n).
 Reward: complete = 1.0 + 0.1·(rating − 3); accept/save = 0.6; dismiss = 0; impression ignored ≥ 3 sessions = 0.
 Diversity: MMR (λ = 0.3) on item vectors, at most 2 consecutive quests from the same category group or place,
 ≤ 3 Anywhere and ≤ 4 AI quests in every window of 10."""

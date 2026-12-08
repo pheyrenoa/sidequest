@@ -1,5 +1,5 @@
 -- AI-assisted: Claude Code; reviewed/modified by Phey.
--- Quest quality for feed ranking (APP_BLUEPRINT.md §12.2 "Quality prior").
+-- Quest quality for feed ranking.
 --
 -- quality_score: the judge model's 1–5 score (how much someone would want to go do it), set when a quest
 --   enters the catalog or is published. It's the starting point for a quest nobody has rated yet.

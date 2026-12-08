@@ -1,5 +1,5 @@
 # AI-assisted: Claude Code (Opus 5.5) wrote this file; reviewed by Phey.
-"""E7: safety layer ablation on the held-out test split (APP_BLUEPRINT.md §12.6).
+"""E7: safety layer ablation on the held-out test split.
 
 Layers: R = rules, C = classifier, J = LLM judge (Haiku 5.5, only on items an earlier layer calls caution).
 Combination rule: the most severe verdict wins (unsafe > caution > safe), except that J replaces a

@@ -1,5 +1,5 @@
 # AI-assisted: Claude Code; reviewed/modified by Phey.
-"""Quality judge for published user quests (APP_BLUEPRINT.md §12.2 quality prior).
+"""Quality judge for published user quests.
 
 Same rubric as the catalog judge (`draft_quests judge`), plus a category pick (the Post screen has no category
 field). Model: Claude Haiku 5.5, the owner's choice (2026-12-07). Caveat: catalog scores came from Sonnet 5.5, so

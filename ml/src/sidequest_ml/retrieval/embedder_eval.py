@@ -1,5 +1,5 @@
 # AI-assisted: Claude Code; reviewed/modified by Phey.
-"""E5: embedder selection + hybrid retrieval eval (APP_BLUEPRINT.md §12.4, §12.6).
+"""E5: embedder selection + hybrid retrieval eval.
 
 Task (the generator's neighbor-place retrieval): query = a target place; candidates = every catalog place within
 600 m (up to the 40 nearest); relevant = a good companion stop for a multi-stop quest built around the target.

@@ -1,5 +1,5 @@
 # AI-assisted: Claude Code (Opus 5.5) wrote this file; reviewed by Phey.
-"""Quest generation pipeline (APP_BLUEPRINT.md §12.4), end to end for a batch of places.
+"""Quest generation pipeline, end to end for a batch of places.
 
 For each target place with no published quest yet:
   1. retrieve   up to 4 companion places within 600 m, ordered by dense MiniLM similarity (E5's winner)

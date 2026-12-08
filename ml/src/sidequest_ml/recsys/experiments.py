@@ -1,5 +1,5 @@
 # AI-assisted: Claude Code; reviewed/modified by Phey.
-"""Recommender experiments on the Yelp proxy (APP_BLUEPRINT.md §12.6). Results go to docs/results/.
+"""Recommender experiments on the Yelp proxy. Results go to docs/results/.
 
     python -m sidequest_ml.recsys.experiments e3    # tuning grid + optimizer comparison (validation set)
     python -m sidequest_ml.recsys.experiments e1    # baselines vs two-tower, warm test + cold-start (test sets)

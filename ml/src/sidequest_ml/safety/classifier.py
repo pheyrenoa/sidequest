@@ -1,5 +1,5 @@
 # AI-assisted: Claude Code (Opus 5.5) wrote this file; reviewed by Phey.
-"""Safety layer 2: fine-tuned 3-class classifier {safe, caution, unsafe} (APP_BLUEPRINT.md §12.3).
+"""Safety layer 2: fine-tuned 3-class classifier {safe, caution, unsafe}.
 
 deberta-v3-small, class-weighted cross-entropy, best epoch by validation macro-F1. Then the `unsafe`
 threshold is tuned on validation for unsafe recall ≥ 0.95: an item is `unsafe` when p(unsafe) ≥ t, else

@@ -1,5 +1,5 @@
 -- AI-assisted: Claude (claude.ai). Reviewed by Phey.
--- Helpers, triggers and RPCs (APP_BLUEPRINT.md §10.2).
+-- Helpers, triggers and RPCs.
 
 -- ---------- helpers used by RLS ----------
 create or replace function public.is_following(target uuid) returns boolean

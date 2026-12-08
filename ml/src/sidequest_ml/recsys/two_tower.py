@@ -1,5 +1,5 @@
 # AI-assisted: Claude Code; reviewed/modified by Phey.
-"""Two-tower retrieval model (APP_BLUEPRINT.md §12.2), custom PyTorch.
+"""Two-tower retrieval model, custom PyTorch.
 
 Item tower: [text_emb(384, frozen) ‖ category(13→16) ‖ cost(5→4) ‖ setting(4→4) ‖ group(5→4) ‖
              minutes(7→4) ‖ effort(4→4)] → Linear(·,256) → LayerNorm → GELU → Dropout → Linear(256,d) → L2

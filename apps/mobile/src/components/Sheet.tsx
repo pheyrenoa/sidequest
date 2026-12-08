@@ -1,5 +1,5 @@
 // AI-assisted: Claude Code; reviewed/modified by Phey.
-// Bottom sheet (APP_BLUEPRINT.md §4.5 "Sheets"): white, radius 24 top, 36×4 `line` grab handle, scrim backdrop.
+// Bottom sheet: white, radius 24 top, 36×4 `line` grab handle, scrim backdrop.
 // Closes on drag-down, backdrop tap, or the ✕ the screen renders. Built on @gorhom/bottom-sheet's modal.
 import {
   BottomSheetBackdrop, BottomSheetModal, BottomSheetView, type BottomSheetBackdropProps,

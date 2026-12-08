@@ -1,4 +1,4 @@
-// AI-assisted: Claude Code (Opus 5.5). S10 Feed (APP_BLUEPRINT.md §S10, design/mockup/Feed.dc.html), wired to GET /v1/feed.
+// AI-assisted: Claude Code (Opus 5.5). Feed (design/mockup/Feed.dc.html), wired to GET /v1/feed.
 import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View } from "react-native";

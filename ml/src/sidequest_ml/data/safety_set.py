@@ -1,5 +1,5 @@
 # AI-assisted: Claude Code; reviewed/modified by Phey.
-"""Safety set for the quest safety classifier (APP_BLUEPRINT.md §12.1, §12.3).
+"""Safety set for the quest safety classifier.
 
 ~1,200 quests labeled safe / caution / unsafe:
   * the ~600 hand-labeled catalog quests (their `safety` label from the labeling tool), plus

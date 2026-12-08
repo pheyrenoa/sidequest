@@ -1,5 +1,5 @@
 // AI-assisted: Claude Code; reviewed/modified by Phey.
-// Color, radius, shadow and font tokens (APP_BLUEPRINT.md §4.2–4.4, transcribed from design/mockup).
+// Color, radius, shadow and font tokens (transcribed from design/mockup).
 // Plain JS so tailwind.config.js can require it; typed re-export in tokens.d.ts.
 const colors = {
   bg: "#FFFBEA",

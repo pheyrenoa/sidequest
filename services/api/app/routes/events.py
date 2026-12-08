@@ -1,5 +1,5 @@
 # AI-assisted: Claude Code; reviewed/modified by Phey.
-"""POST /v1/events: batched, idempotent event log + LinUCB updates (§10.4, rewards in §12.2).
+"""POST /v1/events: batched, idempotent event log + LinUCB updates (rewards as in recsys/bandit.py `reward`).
 
 Rewards: save/accept 0.6 · dismiss 0 · complete 1 + 0.1·(rating − 3) · an impression counts as 0 when it is the
 3rd one in a row with no other action on that quest. Only events that carry the rec_id of a ranked list update

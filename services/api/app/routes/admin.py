@@ -4,7 +4,7 @@
 
 Queue = quests waiting in `in_review` (flagged by the safety check) plus published quests with unresolved reports.
 Approve publishes (the DB trigger stamps published_at and notifies the author "quest_approved") and, for a quest
-at a new user-added place, enqueues that place's generation job (§12.4 trigger 2: once the post is live).
+at a new user-added place, enqueues that place's generation job (once the post is live).
 Remove sets status `removed`. Both resolve the quest's open reports."""
 from __future__ import annotations
 

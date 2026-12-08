@@ -1,4 +1,4 @@
-// AI-assisted: Claude Code (Opus 5.5). S12 Why this quest? (APP_BLUEPRINT.md §S12, design/mockup/Why.dc.html).
+// AI-assisted: Claude Code (Opus 5.5). Why this quest? sheet (design/mockup/Why.dc.html).
 // Reasons are the positive θᵢ·xᵢ terms of the user's LinUCB model for this recommendation (GET /v1/explain).
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";

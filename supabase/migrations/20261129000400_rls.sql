@@ -1,5 +1,5 @@
 -- AI-assisted: Claude (claude.ai). Reviewed by Phey.
--- Row Level Security (APP_BLUEPRINT.md §10.3). All accounts are private.
+-- Row Level Security. All accounts are private.
 -- Tables with RLS on and no policy are server-only (FastAPI uses the service role, which bypasses RLS).
 
 alter table public.profiles enable row level security;

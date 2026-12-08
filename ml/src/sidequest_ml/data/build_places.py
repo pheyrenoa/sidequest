@@ -19,7 +19,7 @@ from .places import Place, write_jsonl
 
 
 def load_manual(path=MANUAL_PLACES_CSV) -> list[Place]:
-    """Hand-curated "local favorite" entries (blueprint target: ~100). Columns:
+    """Hand-curated "local favorite" entries (target: ~100). Columns:
     slug,name,category,lat,lng,address,description"""
     if not path.exists():
         return []

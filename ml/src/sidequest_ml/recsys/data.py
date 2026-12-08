@@ -1,7 +1,7 @@
 # AI-assisted: Claude Code; reviewed/modified by Phey.
 """Datasets for the recommender: item features, user histories and evaluation splits.
 
-Features follow the two-tower spec (APP_BLUEPRINT.md §12.2) so the same towers serve Yelp (training proxy)
+Features are defined once so the same towers serve Yelp (training proxy)
 and Durham quests (serving):
 - item: category (12), cost (4), setting (3), group (4), minutes bucket (6), effort (3), each with an extra
   "unknown" index (Yelp has no setting/group/minutes/effort), plus a frozen 384-d text embedding.

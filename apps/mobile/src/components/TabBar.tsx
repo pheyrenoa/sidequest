@@ -42,7 +42,7 @@ export function TabBarView({ active, onSelect, bottomInset = 22 }: {
 
 /** Adapter for Expo Router <Tabs tabBar={...}> (SDK 58 API: emitter + navigateToTab). Mirrors the default bar:
  *  emit tabPress, and switch only if the tab isn't focused. Re-tapping the focused tab is left to the navigator,
- *  which pops its stack to the top (blueprint §7). */
+ *  which pops its stack to the top. */
 export function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const focusedKey = state.routes[state.index]?.key;
   const active = state.routes[state.index]?.name as TabKey;

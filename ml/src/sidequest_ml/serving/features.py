@@ -1,5 +1,5 @@
 # AI-assisted: Claude Code; reviewed/modified by Phey.
-"""Torch-free serving pieces of the two-tower model (APP_BLUEPRINT.md §12.2 "Serving").
+"""Torch-free serving pieces of the two-tower model.
 
 The API runs the towers in numpy from weights exported by `serving.export` (towers.npz), so the Render image
 needs no torch. Features follow exactly what E4 used on the Durham catalog (simulation/simulate.py):

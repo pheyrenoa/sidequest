@@ -1,5 +1,5 @@
 # AI-assisted: Claude Code; reviewed/modified by Phey.
-"""Baselines for E1: Random, Popularity, Content-only (APP_BLUEPRINT.md §12.2)."""
+"""Baselines for E1: Random, Popularity, Content-only."""
 from __future__ import annotations
 
 import numpy as np

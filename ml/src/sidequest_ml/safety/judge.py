@@ -1,5 +1,5 @@
 # AI-assisted: Claude Code (Opus 5.5) wrote this file; reviewed by Phey.
-"""Safety layer 3: LLM judge for `caution` cases (APP_BLUEPRINT.md §12.3).
+"""Safety layer 3: LLM judge for `caution` cases.
 
 Runs only on quests that the rules or the classifier call `caution`. It re-reads the card with the labeling
 rubric and returns a final verdict: `safe` (publish), `caution` (human review for user posts, dropped for AI
