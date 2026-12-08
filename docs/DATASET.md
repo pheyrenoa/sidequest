@@ -121,10 +121,12 @@ benign hard negatives). 355 came from Claude Haiku 5.5 with the default prompt, 
 
 **Labels.** Safety labels for the 655 generated quests were produced by Claude Sonnet 5.5 (`safety_set label`),
 blind to the generator's intended label and attack type, using the same rubric as the human labeling guidelines
-(`ml/labeling/GUIDELINES.md`). The author labeled a random sample of 60 test items blind (up to 20 per AI label) to measure
-agreement (`docs/results/safety_label_agreement.json`: agreement [X]%, Cohen's κ = [Y]), and reviewed and corrected
-the E7 test split; an author label always replaces the AI label. Every item records its `label_source`
-(`author` or the model id).
+(`ml/labeling/GUIDELINES.md`). The AI labels were not checked by a human. Every item records its `label_source` (`author` or the model id):
+the 199 catalog labels are the author's (all safe); all 655 generated items, including every caution and unsafe
+label, are Sonnet's. In the 300-item E7 test split that is 73 author labels and 227 Sonnet labels.
+**Caveat for E7:** because the caution/unsafe test labels come from Sonnet, and the caution judge (Haiku 5.5) uses
+the same rubric, E7 measures agreement with Sonnet's reading of the rubric, not with human judgment. (Tooling for a
+blind author check exists, `safety_set review` / `agreement`, if one is done later.)
 
 Distribution: 252 safe / 169 caution / 433 unsafe. Splits are stratified by label and frozen in
 `data/labels/safety_split.json` (so a corrected label never moves an item between splits): 300 held-out test items
