@@ -7,6 +7,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { BackButton, Chip, Field, PrimaryButton, ui } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
+import { supabase } from "@/lib/supabase";
 import { searchDurhamMap, searchKnownPlaces, type KnownPlace, type NewPlace, type PlaceHit } from "@/lib/placeSearch";
 import { colors, fonts } from "@/theme/tokens";
 
@@ -14,6 +15,9 @@ type Result = { quest_id: string; status: string; safety: { label: string; reaso
 const MINUTES = [30, 60, 90, 120, 180];
 const PRICES = [["free", "Free"], ["budget", "Under $20"], ["splurge", "Splurge"]] as const;
 const WHO = [["any", "Any"], ["solo", "Solo"], ["friends", "With friends"]] as const;
+type ParentQuest = { id: string; title: string; steps: string[]; needs: string[]; anywhere: boolean; est_minutes: number;
+  price_tier: "free" | "budget" | "splurge"; group_size: "any" | "solo" | "friends"; source: string;
+  place: { id: string; name: string; address: string | null } | null; author: { username: string } | null };
 
 export default function Post() {
   const [title, setTitle] = useState("");
@@ -22,7 +26,8 @@ export default function Post() {
   const [stepH, setStepH] = useState<number[]>([]); // text height per step, so long steps wrap onto more lines
   const [anywhere, setAnywhere] = useState(false);
   const [query, setQuery] = useState("");
-  const params = useLocalSearchParams<{ place_id?: string; place_name?: string; place_address?: string }>();
+  const params = useLocalSearchParams<{ place_id?: string; place_name?: string; place_address?: string; parent?: string }>();
+  const [parent, setParent] = useState<ParentQuest | null>(null);
   const [matches, setMatches] = useState<KnownPlace[]>([]);
   const [mapHits, setMapHits] = useState<NewPlace[]>([]);
   const [searching, setSearching] = useState(false);
@@ -35,6 +40,29 @@ export default function Post() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Result | null>(null);
+
+  // Spin-off: start from the original's steps, place and settings; the original's author gets credit.
+  useEffect(() => {
+    if (!params.parent) return;
+    supabase.from("quests").select("id, title, steps, needs, anywhere, est_minutes, price_tier, group_size, source, " +
+      "place:places(id, name, address), author:profiles!quests_author_id_fkey(username)").eq("id", params.parent).maybeSingle()
+      .then(({ data }) => {
+        const p = data as unknown as ParentQuest | null;
+        if (!p) return;
+        setParent(p);
+        setSteps([...p.steps]);
+        setAnywhere(p.anywhere);
+        setNeeds((p.needs ?? []).join(", "));
+        if (p.place) setPlace({ kind: "known", ...p.place });
+        setMinutes(MINUTES.reduce((a, b) => (Math.abs(b - p.est_minutes) < Math.abs(a - p.est_minutes) ? b : a)));
+        setPrice(p.price_tier);
+        setWho(p.group_size);
+      });
+  }, [params.parent]);
+  const credit = parent ? (parent.source === "user" && parent.author ? `@${parent.author.username}` : "Sidequest") : "";
+  const isChanged = (i: number) => !parent || (steps[i] ?? "").trim() !== (parent.steps[i] ?? "").trim();
+  const anyChange = !parent || steps.map((x) => x.trim()).filter(Boolean).length !== parent.steps.length ||
+    steps.some((_, i) => isChanged(i));
 
   useEffect(() => {
     if (anywhere || place || query.trim().length < 2) { setMatches([]); setMapHits([]); return; }
@@ -57,14 +85,14 @@ export default function Post() {
 
   const cleanSteps = steps.map((s) => s.trim()).filter(Boolean);
   const valid = title.trim().length >= 5 && hook.trim().length >= 10 && cleanSteps.length >= 1 &&
-    cleanSteps.every((s) => s.length >= 3) && (anywhere || !!place);
+    cleanSteps.every((s) => s.length >= 3) && (anywhere || !!place) && anyChange;
 
   async function publish() {
     setBusy(true);
     setError(null);
     try {
       const r = await api<Result>("/v1/quests/publish", { method: "POST", body: JSON.stringify({
-        title: title.trim(), hook: hook.trim(), steps: cleanSteps, anywhere,
+        title: title.trim(), hook: hook.trim(), steps: cleanSteps, anywhere, parent_quest_id: parent?.id ?? null,
         place_id: !anywhere && place?.kind === "known" ? place.id : null,
         new_place: !anywhere && place?.kind === "new" ? { name: place.name, address: place.address, lat: place.lat, lng: place.lng } : null,
         needs: anywhere ? needs.split(",").map((n) => n.trim()).filter(Boolean) : [],
@@ -72,7 +100,9 @@ export default function Post() {
       }) });
       setResult(r);
     } catch (e) {
-      if (e instanceof ApiError && e.code === "unsafe_content") {
+      if (e instanceof ApiError && e.code === "spinoff_unchanged") {
+        setError("Change at least one step to make it your own spin-off.");
+      } else if (e instanceof ApiError && e.code === "unsafe_content") {
         setError("This quest can't be posted: our safety check found something risky (like trespassing, climbing, or drinking as the goal). Change those steps and try again.");
       } else setError(e instanceof Error ? e.message : "Couldn't post the quest.");
     } finally {
@@ -85,7 +115,8 @@ export default function Post() {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, padding: 20 }}>
         <View style={{ maxWidth: 480, width: "100%", alignSelf: "center", flex: 1, justifyContent: "center" }}>
-          <Text style={ui.h1}>{review ? "Sent for a quick review" : "Your quest is live"}</Text>
+          <Text style={ui.h1}>{review ? "Sent for a quick review" : parent ? "Your spin-off is live" : "Your quest is live"}</Text>
+          {parent && !review && <Text style={[ui.sub, { marginTop: 6 }]}>Credited to {credit} as a spin-off of "{parent.title}".</Text>}
           <Text style={ui.sub}>{review
             ? "Our safety check wants a person to look at it first. It goes live once a moderator approves it."
             : "It passed the safety check and is now in people's feeds."}</Text>
@@ -102,10 +133,23 @@ export default function Post() {
         <ScrollView keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 48, maxWidth: 480, width: "100%", alignSelf: "center" }}>
           <View style={{ marginLeft: -12, marginTop: 8 }}><BackButton onPress={() => router.canGoBack() ? router.back() : router.replace("/feed")} /></View>
-          <Text style={[ui.h1, { marginTop: 8 }]}>Post a quest</Text>
-          <Text style={ui.sub}>Share something worth going out for.</Text>
+          <Text style={[ui.h1, { marginTop: 8 }]}>{params.parent ? "Make a spin-off" : "Post a quest"}</Text>
+          {parent ? (
+            <View style={{ marginTop: 14, borderRadius: 14, backgroundColor: colors.primary, padding: 14, flexDirection: "row", gap: 12, alignItems: "flex-start" }}>
+              <View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: colors.tint2, alignItems: "center", justifyContent: "center" }}>
+                <Text style={{ fontSize: 22, fontFamily: fonts.bodyBold, color: colors.primary }}>↳</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: fonts.mono, fontSize: 10, letterSpacing: 1, color: colors.line }}>SPINNING OFF</Text>
+                <Text style={{ fontFamily: fonts.display, fontSize: 18, lineHeight: 23, color: "#FFFFFF" }}>{parent.title}</Text>
+                <Text style={{ fontFamily: fonts.body, fontSize: 13, color: colors.line, marginTop: 4 }}>
+                  {credit === "Sidequest" ? 'From Sidequest · your quest shows "Spin-off of" this one.' : `by ${credit} · ${credit} gets credit, and your quest shows "Spin-off of" this one.`}
+                </Text>
+              </View>
+            </View>
+          ) : <Text style={ui.sub}>Share something worth going out for.</Text>}
 
-          <Field label="Title" value={title} onChangeText={setTitle} maxLength={60} placeholder="Sunset cones at Maple View" />
+          <Field label={parent ? "Your title" : "Title"} value={title} onChangeText={setTitle} maxLength={60} placeholder="Sunset cones at Maple View" />
           <Field label="Hook" value={hook} onChangeText={setHook} maxLength={140} placeholder="One sentence that sells it" />
 
           <Text style={[ui.lbl, { marginTop: 18 }]}>Where</Text>
@@ -147,18 +191,28 @@ export default function Post() {
             </>
           )}
 
-          <Text style={[ui.lbl, { marginTop: 22 }]}>Steps</Text>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", marginTop: 22 }}>
+            <Text style={ui.lbl}>Steps</Text>
+            {parent && <Text style={{ fontFamily: fonts.body, fontSize: 12, color: anyChange ? colors.ink2 : colors.danger }}>Change at least one</Text>}
+          </View>
           {steps.map((s, i) => (
             <View key={i} style={{ flexDirection: "row", alignItems: "flex-start", gap: 10, marginBottom: 10 }}>
               <View style={{ width: 26, height: 26, marginTop: 13, borderRadius: 13, backgroundColor: colors.tint2, alignItems: "center", justifyContent: "center" }}>
                 <Text style={{ fontFamily: fonts.monoBold, fontSize: 13, color: colors.primary }}>{i + 1}</Text>
               </View>
-              <View style={[ui.inWrap, { flex: 1, height: "auto", minHeight: 52, paddingVertical: 14, alignItems: "flex-start" }]}>
+              <View style={[ui.inWrap, { flex: 1, height: "auto", minHeight: 52, paddingVertical: 14, alignItems: "flex-start" },
+                parent && isChanged(i) ? { borderColor: colors.perforation, borderWidth: 1.5 } : null]}>
                 <TextInput value={s} onChangeText={(t) => setSteps(steps.map((x, j) => (j === i ? t : x)))} maxLength={300}
                   multiline scrollEnabled={false} blurOnSubmit
                   onContentSizeChange={(e) => { const h = e.nativeEvent.contentSize.height; setStepH((prev) => { const n = [...prev]; n[i] = h; return n; }); }}
                   placeholder={i === 0 ? "Get there and get set up" : "The payoff"} placeholderTextColor={colors.ink3}
                   style={[ui.in, { height: Math.max(22, stepH[i] ?? 22), lineHeight: 22, paddingTop: 0, paddingBottom: 0, textAlignVertical: "top" }]} />
+                {parent && (
+                  <Text style={{ fontSize: 11, fontFamily: fonts.bodyBold, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, overflow: "hidden", marginLeft: 6,
+                    backgroundColor: isChanged(i) ? colors.primary : "#FFFFFF", color: isChanged(i) ? "#FFFFFF" : colors.ink2 }}>
+                    {isChanged(i) ? "Your change" : "Original"}
+                  </Text>
+                )}
               </View>
             </View>
           ))}
@@ -182,7 +236,7 @@ export default function Post() {
           </View>
 
           {error && <Text style={[ui.err, { marginTop: 20, fontSize: 14, lineHeight: 20 }]}>{error}</Text>}
-          <PrimaryButton label="Post quest" onPress={publish} disabled={!valid} busy={busy} style={{ marginTop: 24 }} />
+          <PrimaryButton label={parent ? "Publish spin-off" : "Post quest"} onPress={publish} disabled={!valid} busy={busy} style={{ marginTop: 24 }} />
           <Text style={{ fontFamily: fonts.body, fontSize: 12, color: colors.ink2, marginTop: 10, textAlign: "center" }}>
             Every quest goes through a safety check before it's posted.
           </Text>

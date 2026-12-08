@@ -16,8 +16,12 @@ import { toTicket } from "@/lib/ticket";
 import { getStatus, rate, setStatus } from "@/lib/userQuests";
 import { colors, fonts } from "@/theme/tokens";
 
+type Parent = { id: string; title: string; source: string; author: { username: string } | null };
 type Detail = Card & { steps: string[]; needs: string[]; author?: string | null;
-  place?: { name: string; address: string | null } | null };
+  place?: { name: string; address: string | null } | null;
+  parent_quest_id: string | null; changed_steps: number[] | null; spinoff_count: number; parent?: Parent | null };
+const credit = (p: { source: string; author: { username: string } | null }) =>
+  p.source === "user" && p.author ? `@${p.author.username}` : "Sidequest";
 
 export default function QuestDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -34,7 +38,7 @@ export default function QuestDetail() {
   useEffect(() => {
     (async () => {
       const { data, error } = await supabase.from("quests")
-        .select("id, serial_no, title, hook, steps, needs, anywhere, place_id, est_minutes, price_tier, setting, group_size, source, xp, avg_rating, log_count, category, cover_photo_id, author:profiles!quests_author_id_fkey(username), place:places(name, address)")
+        .select("id, serial_no, title, hook, steps, needs, anywhere, place_id, est_minutes, price_tier, setting, group_size, source, xp, avg_rating, log_count, category, cover_photo_id, author:profiles!quests_author_id_fkey(username), place:places(name, address), parent_quest_id, changed_steps, spinoff_count, parent:parent_quest_id(id, title, source, author:profiles!quests_author_id_fkey(username))")
         .eq("id", id).maybeSingle();
       if (data) {
         const d = data as unknown as Detail & { author: { username: string } | null };
@@ -79,7 +83,20 @@ export default function QuestDetail() {
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
       <View style={{ paddingHorizontal: 8, flexDirection: "row" }}><BackButton onPress={() => router.canGoBack() ? router.back() : router.replace("/feed")} /></View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 140, gap: 22, maxWidth: 480, width: "100%", alignSelf: "center" }}>
-        <QuestTicket q={toTicket(q, by)} />
+        {q.parent && (
+          <Pressable onPress={() => router.push({ pathname: "/quest/[id]", params: { id: q.parent!.id } })}
+            style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: colors.tint, borderWidth: 1, borderColor: colors.line, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12 }}>
+            <Text style={{ fontSize: 20, color: colors.primary, fontFamily: fonts.bodyBold }}>↳</Text>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={{ fontFamily: fonts.mono, fontSize: 10, letterSpacing: 1, color: colors.ink2 }}>SPIN-OFF OF</Text>
+              <Text style={{ fontSize: 13, lineHeight: 18, color: colors.ink2, fontFamily: fonts.body }}>
+                <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: colors.ink }}>{q.parent.title}</Text> by {credit(q.parent)}
+              </Text>
+            </View>
+            <Text style={{ fontSize: 20, color: colors.ink3 }}>›</Text>
+          </Pressable>
+        )}
+        <QuestTicket q={{ ...toTicket(q, by), spin: !!q.parent_quest_id }} />
 
         <View>
           <Text style={st.h}>Where</Text>
@@ -128,6 +145,11 @@ export default function QuestDetail() {
                 <Text style={{ fontFamily: fonts.monoBold, fontSize: 13, color: colors.primary }}>{i + 1}</Text>
               </View>
               <Text style={{ flex: 1, fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.ink }}>{s}</Text>
+              {q.parent_quest_id && (
+                <Text style={{ fontSize: 10, fontFamily: fonts.bodyBold, color: colors.ink2, marginTop: 4 }}>
+                  {(q.changed_steps ?? []).includes(i) ? "CHANGED" : "ORIGINAL"}
+                </Text>
+              )}
             </View>
           ))}
         </View>
@@ -142,6 +164,25 @@ export default function QuestDetail() {
             <Text style={{ fontSize: 20, color: colors.ink3 }}>›</Text>
           </Pressable>
         )}
+
+        <View style={{ backgroundColor: colors.tint, borderWidth: 1, borderColor: colors.line, borderRadius: 14, padding: 16, gap: 12 }}>
+          <Text style={{ alignSelf: "flex-start", fontSize: 12, fontFamily: fonts.bodyBold, color: colors.primary, backgroundColor: colors.sun,
+            borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3, overflow: "hidden" }}>↳ Spin-offs</Text>
+          <Text style={{ fontFamily: fonts.display, fontSize: 19, lineHeight: 24, color: colors.ink }}>
+            {q.parent_quest_id ? "Want to change it up again?" : "Want to change it up?"}
+          </Text>
+          {q.spinoff_count > 0 && (
+            <Pressable onPress={() => router.push({ pathname: "/spinoffs/[id]", params: { id: q.id } })}>
+              <Text style={{ fontFamily: fonts.bodyBold, fontSize: 14, color: colors.primary }}>
+                See {q.spinoff_count === 1 ? "1 spin-off" : `all ${q.spinoff_count} spin-offs`} ›
+              </Text>
+            </Pressable>
+          )}
+          <Pressable onPress={() => router.push({ pathname: "/post", params: { parent: q.id } })}
+            style={{ height: 48, borderRadius: 12, backgroundColor: colors.primaryDeep, alignItems: "center", justifyContent: "center" }}>
+            <Text style={{ fontFamily: fonts.bodyBold, fontSize: 15, color: "#FFFFFF" }}>Make your own spin-off</Text>
+          </Pressable>
+        </View>
 
         {q.source !== "user" && (
           <Text style={{ fontFamily: fonts.body, fontSize: 13, color: colors.ink2 }}>
