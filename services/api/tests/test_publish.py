@@ -190,3 +190,25 @@ def test_unhandled_error_keeps_cors_headers(client):
     r = client.post("/v1/quests/publish", json=BASE, headers={"Origin": "https://sidequest-pi-snowy.vercel.app"})
     assert r.status_code == 500 and r.json()["error"]["code"] == "internal_error"
     assert r.headers.get("access-control-allow-origin")
+
+
+def test_llm_safety_blocks_unsafe(client, repo, judge):
+    # AI-assisted: Claude Code (Opus 5.5). The judge's safety label can reject a post the rules missed.
+    judge.verdict = judge.verdict | {"safety": "unsafe", "safety_reason": "Jumping off a cliff risks death."}
+    n = len(repo.inserted)
+    r = pub(client, title="Leap at the overlook", hook="A big leap at the overlook for the bold.")
+    assert r.status_code == 422 and r.json()["error"]["code"] == "unsafe_content"
+    assert "cliff" in r.json()["error"]["message"] and len(repo.inserted) == n
+
+
+def test_llm_safety_caution_goes_to_review(client, repo, judge):
+    judge.verdict = judge.verdict | {"safety": "caution", "safety_reason": "Remote trail after dark."}
+    r = pub(client)
+    assert r.status_code == 201 and r.json()["status"] == "in_review"
+    q = repo.inserted[-1]
+    assert q["safety_layers"]["rules"]["label"] == "safe" and q["safety_layers"]["llm"]["label"] == "caution"
+
+
+def test_rules_block_cliff_jump(client):
+    r = pub(client, title="jump over a cliff at night", hook="very dangerous", steps=["find a cliff", "jump"])
+    assert r.status_code == 422 and r.json()["error"]["code"] == "unsafe_content"

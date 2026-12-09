@@ -1,8 +1,9 @@
 # AI-assisted: Claude Code; reviewed/modified by Phey.
 """POST /v1/quests/publish: validate → safety → quality judge → embed → item vector → insert.
 
-- Safety (rules layer for now): unsafe → 422 `unsafe_content`, nothing stored; caution → stored `in_review`
-  (user posts flagged caution always go to review); safe → published right away.
+- Safety: rules layer, then the judge's LLM safety label (same call as the quality score). Either one saying
+  unsafe → 422 `unsafe_content`, nothing stored; caution → stored `in_review` (user posts flagged caution always
+  go to review); safe → published right away. If the judge call fails, the rules verdict alone applies.
 - Spin-offs: the server works out which steps changed by comparing with the parent; at least one must change.
 - Category: the place's category when posting at an existing place, otherwise the judge's pick.
 - Photos are uploaded by the app to storage under `{user_id}/…` first; this endpoint attaches them (≤ 6)."""
@@ -115,6 +116,7 @@ def publish(body: PublishIn,
     except Exception:
         log.exception("safety rules failed")
         label, reasons = "caution", ["safety_check_error"]
+    rules_layer = {"label": label, "reasons": list(reasons)}
     if label == "unsafe":
         SAFETY_BLOCK_TOTAL.labels("rules").inc()
         raise ApiError(422, "unsafe_content", "This quest didn't pass the safety check: " + ", ".join(reasons) + ".")
@@ -124,6 +126,14 @@ def publish(body: PublishIn,
     verdict = jd.judge(q, judge_place)
     if verdict is None:
         FALLBACK_TOTAL.labels("quality_judge").inc()
+    # -- LLM safety label from the same call: can only make the verdict stricter
+    llm_safety = (verdict or {}).get("safety")
+    if llm_safety == "unsafe":
+        SAFETY_BLOCK_TOTAL.labels("llm").inc()
+        raise ApiError(422, "unsafe_content", "This quest didn't pass the safety check: " +
+                       (verdict.get("safety_reason") or "it could put someone in danger") )
+    if llm_safety == "caution" and label == "safe":
+        label, reasons = "caution", reasons + ["llm_caution"]
     category = pick_category(place, verdict, body.tags)
 
     # -- embedding + item vector
@@ -140,7 +150,9 @@ def publish(body: PublishIn,
     row = rp.insert_user_quest(q | {
         "author_id": user.id, "parent_quest_id": str(body.parent_quest_id) if body.parent_quest_id else None,
         "changed_steps": changed, "status": "in_review" if label == "caution" or embedding is None else "published",
-        "safety_label": label, "safety_layers": {"rules": {"label": label, "reasons": reasons}},
+        "safety_label": label, "safety_layers": {"rules": rules_layer,
+                          **({"llm": {"label": llm_safety, "reason": verdict.get("safety_reason"), "model": jd.model}}
+                             if llm_safety else {})},
         "safety_version": SAFETY_VERSION, "xp": xp_for(body.est_minutes, "medium"),
         "quality_score": verdict["score"] if verdict else None, "quality_model": jd.model if verdict else None,
         "category": category, "embedding": embedding.tolist() if embedding is not None else None,

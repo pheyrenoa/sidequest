@@ -64,7 +64,7 @@ Cheap, certain checks run first. Grounding rejects quests that name places not g
 - **The judge** (Haiku 5.5) only sees `caution` cases, which keeps it cheap. It raised unsafe recall to 0.994, with 0 unsafe pass-through, and cut the share sent to human review from 11% to 8% (E7).
 - **The most severe verdict wins.**
 - **Every failure fails closed:** an API error is treated as `caution`.
-- **Where each layer runs:** the full stack runs in the generation pipeline. The live API checks user posts with the rules layer only, because the 540 MB classifier doesn't fit the free 512 MB server. Unsafe posts are rejected and caution posts go to human review. Running the classifier in production (ONNX export or a paid instance) is future work.
+- **Where each layer runs:** the full stack runs in the generation pipeline. The live API checks user posts with the rules layer and then an LLM safety label (Claude Haiku, returned by the same call that scores quality, so it costs nothing extra), because the 540 MB classifier doesn't fit the free 512 MB server. Either layer saying unsafe rejects the post; caution sends it to human review; if the LLM call fails, the rules verdict alone applies. We added this after a test post ("jump over a cliff at night") passed the rules layer; the rules now also cover jumping off cliffs, ledges, roofs and bridges. Running the classifier in production (ONNX export or a paid instance) is future work.
 
 **14. Tune for recall, not accuracy.**
 The unsafe threshold (0.07) is set for validation unsafe recall ≥ 0.95. The owner agreed that blocking a fine quest is less harmful than publishing a dangerous one. E8 confirms where the errors go: 34 of 43 errors are caution

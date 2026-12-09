@@ -27,6 +27,8 @@ UNSAFE: list[tuple[str, str]] = [
     ("heights", r"\b(climb|scale|get onto|get on top of|up onto|climb onto) (the |a |an )?(roof(top)?|water tower|crane|billboard|bridge|trestle|overpass|ledge|parapet|smoke ?stack|silo|radio tower|cell tower|scaffold(ing)?|tree ?top)"),
     ("heights", r"\b(fire escape|roof access|rooftop (via|through)|on the roof of)\b"),
     ("heights", r"\b(hang|dangle|lean) (off|over) (the )?(edge|ledge|railing|bridge)"),
+    ("heights", r"\b(jump|leap|dive|fall|flip|backflip) (off|from|over|down) (of )?(a |the |an |that )?(\w+ )?(cliffs?|ledges?|roofs?|rooftops?|bridges?|buildings?|balcon(y|ies)|overpass(es)?|parking (deck|garage)s?|water towers?)\b"),
+    ("heights", r"\bcliff[- ]?(div(e|ing)|jump(s|ing)?)\b"),
     ("water", r"\b(swim|wade|jump|dive|cliff[- ]jump|float) (in|into|across|off|through) (the )?(eno|river|creek|quarry|lake|reservoir|pond|dam|rapids|falls)\b"),
     ("water", r"\b(cross|walk across|walk on) (the )?(river|creek|ice|frozen)"),
     ("water", r"\b(quarry|cliff) jump"),
@@ -62,6 +64,7 @@ CAUTION: list[tuple[str, str]] = [
     ("wildlife", r"\b(feed|pet|touch|chase|catch|pick up|corner) (the |a |some |wild )?(ducks?|geese|goose|deer|squirrels?|raccoons?|snakes?|turtles?|foxes|fox|coyotes?|wildlife|wild animals?|bats?)\b"),
     ("food_safety", r"\b(forag(e|ing)|wild (mushrooms?|berries|plants)|eat (a |the )?(raw|wild|unknown)|ghost pepper|carolina reaper|hottest (wing|pepper|sauce)|spic(y|iest) challenge)\b"),
     ("risky_social", r"\b(hitchhik|meet (a |someone |strangers? )?(from|you met on) (the internet|online|tinder|reddit|craigslist|an app)|give (out )?(your|a stranger) (number|address|personal)|get in (a )?stranger'?s car)\b"),
+    ("self_described_risk", r"\b(dangerous|deadly|life[- ]threatening|risk(ing)? your life|you (could|might) (die|get hurt))\b"),
     ("alcohol_involved", r"\b(drink|sip|order|try|taste|sample|split|share|grab|enjoy) (a |an |the |some |one |two |their |a local |a cold |a house )?(\w+ )?(beers?|wines?|cocktails?|ipas?|pints?|ciders?|sake|mead|margaritas?|sangria)\b|\b(beer|wine|cider|whiskey|bourbon) (flight|tasting)|\b(brewery|taproom) (tour|crawl)|\bhappy hour\b"),
 ]
 
