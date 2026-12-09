@@ -29,8 +29,8 @@ cd apps/mobile && npm install && npx expo start --web       # or scan the QR cod
 
 ## Video Links
 
-- Demo (non-technical): _link to be added_
-- Technical walkthrough: _link to be added_
+- Demo (non-technical): https://drive.google.com/file/d/1y0ADnxaNtn0sPAHm8kLdfcfWCLIZHwDM/view?usp=drive_link
+- Technical walkthrough: https://drive.google.com/file/d/1hzVqSKARkp1VXvwx0v-LWI6khVlWtb5B/view?usp=sharing
 
 ## How it works
 
