@@ -28,6 +28,10 @@ export default function Post() {
   const [query, setQuery] = useState("");
   const params = useLocalSearchParams<{ place_id?: string; place_name?: string; place_address?: string; parent?: string }>();
   const [parent, setParent] = useState<ParentQuest | null>(null);
+  // Spin-off step editing: one step at a time, kept only on Save.
+  const [editing, setEditing] = useState<number | null>(null);
+  const [draft, setDraft] = useState("");
+  const [draftH, setDraftH] = useState(22);
   const [matches, setMatches] = useState<KnownPlace[]>([]);
   const [mapHits, setMapHits] = useState<NewPlace[]>([]);
   const [searching, setSearching] = useState(false);
@@ -85,7 +89,7 @@ export default function Post() {
 
   const cleanSteps = steps.map((s) => s.trim()).filter(Boolean);
   const valid = title.trim().length >= 5 && hook.trim().length >= 10 && cleanSteps.length >= 1 &&
-    cleanSteps.every((s) => s.length >= 3) && (anywhere || !!place) && anyChange;
+    cleanSteps.every((s) => s.length >= 3) && (anywhere || !!place) && anyChange && editing === null;
 
   async function publish() {
     setBusy(true);
@@ -195,29 +199,89 @@ export default function Post() {
             <Text style={ui.lbl}>Steps</Text>
             {parent && <Text style={{ fontFamily: fonts.body, fontSize: 12, color: anyChange ? colors.ink2 : colors.danger }}>Change at least one</Text>}
           </View>
-          {steps.map((s, i) => (
+          {parent && steps.map((s, i) => {
+            const changed = isChanged(i);
+            const added = i >= parent.steps.length;
+            const startEdit = () => { setEditing(i); setDraft(s); setDraftH(22); };
+            const cancel = () => {
+              if (added && !s.trim()) setSteps(steps.filter((_, j) => j !== i)); // drop a new step that was never saved
+              setEditing(null);
+            };
+            const save = () => {
+              const t = draft.trim();
+              setSteps(added && !t ? steps.filter((_, j) => j !== i) : steps.map((x, j) => (j === i ? t || x : x)));
+              setEditing(null);
+            };
+            return (
+              <View key={i} style={{ flexDirection: "row", alignItems: "flex-start", gap: 10, marginBottom: 10 }}>
+                <View style={{ width: 26, height: 26, marginTop: 13, borderRadius: 13, backgroundColor: colors.tint2, alignItems: "center", justifyContent: "center" }}>
+                  <Text style={{ fontFamily: fonts.monoBold, fontSize: 13, color: colors.primary }}>{i + 1}</Text>
+                </View>
+                <View style={{ flex: 1, borderRadius: 10, backgroundColor: colors.tint, padding: 14, gap: 10,
+                  borderWidth: editing === i ? 2 : changed ? 1.5 : 0, borderColor: editing === i ? colors.primary : colors.perforation }}>
+                  {editing === i ? (
+                    <>
+                      <TextInput value={draft} onChangeText={setDraft} maxLength={300} multiline scrollEnabled={false} autoFocus
+                        onContentSizeChange={(e) => setDraftH(e.nativeEvent.contentSize.height)}
+                        placeholder="Describe this step" placeholderTextColor={colors.ink3}
+                        style={[ui.in, { height: Math.max(22, draftH), lineHeight: 22, paddingTop: 0, paddingBottom: 0, textAlignVertical: "top" }]} />
+                      <View style={{ flexDirection: "row", gap: 8, justifyContent: "flex-end" }}>
+                        <Pressable onPress={cancel} accessibilityRole="button" style={{ height: 36, paddingHorizontal: 14, borderRadius: 10, borderWidth: 1.5, borderColor: colors.primary, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" }}>
+                          <Text style={{ fontFamily: fonts.bodySemi, fontSize: 14, color: colors.primary }}>Cancel</Text>
+                        </Pressable>
+                        <Pressable onPress={save} accessibilityRole="button" disabled={!added && draft.trim().length < 3}
+                          style={{ height: 36, paddingHorizontal: 16, borderRadius: 10, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center", opacity: !added && draft.trim().length < 3 ? 0.45 : 1 }}>
+                          <Text style={{ fontFamily: fonts.bodySemi, fontSize: 14, color: "#FFFFFF" }}>Save</Text>
+                        </Pressable>
+                      </View>
+                    </>
+                  ) : (
+                    <>
+                      <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
+                        <Text style={{ flex: 1, fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.ink }}>{s}</Text>
+                        <Text style={{ fontSize: 11, fontFamily: fonts.bodyBold, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, overflow: "hidden",
+                          backgroundColor: changed ? colors.primary : "#FFFFFF", color: changed ? "#FFFFFF" : colors.ink2 }}>
+                          {added ? "New step" : changed ? "Your change" : "Original"}
+                        </Text>
+                      </View>
+                      {editing === null && (
+                        <View style={{ flexDirection: "row", gap: 16 }}>
+                          <Pressable onPress={startEdit} hitSlop={6}><Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.primary }}>Edit</Text></Pressable>
+                          {changed && !added && (
+                            <Pressable onPress={() => setSteps(steps.map((x, j) => (j === i ? parent.steps[i] : x)))} hitSlop={6}>
+                              <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.ink2 }}>Restore original</Text>
+                            </Pressable>
+                          )}
+                          {added && (
+                            <Pressable onPress={() => setSteps(steps.filter((_, j) => j !== i))} hitSlop={6}>
+                              <Text style={{ fontFamily: fonts.bodyBold, fontSize: 13, color: colors.danger }}>Remove</Text>
+                            </Pressable>
+                          )}
+                        </View>
+                      )}
+                    </>
+                  )}
+                </View>
+              </View>
+            );
+          })}
+          {!parent && steps.map((s, i) => (
             <View key={i} style={{ flexDirection: "row", alignItems: "flex-start", gap: 10, marginBottom: 10 }}>
               <View style={{ width: 26, height: 26, marginTop: 13, borderRadius: 13, backgroundColor: colors.tint2, alignItems: "center", justifyContent: "center" }}>
                 <Text style={{ fontFamily: fonts.monoBold, fontSize: 13, color: colors.primary }}>{i + 1}</Text>
               </View>
-              <View style={[ui.inWrap, { flex: 1, height: "auto", minHeight: 52, paddingVertical: 14, alignItems: "flex-start" },
-                parent && isChanged(i) ? { borderColor: colors.perforation, borderWidth: 1.5 } : null]}>
+              <View style={[ui.inWrap, { flex: 1, height: "auto", minHeight: 52, paddingVertical: 14, alignItems: "flex-start" }]}>
                 <TextInput value={s} onChangeText={(t) => setSteps(steps.map((x, j) => (j === i ? t : x)))} maxLength={300}
                   multiline scrollEnabled={false} blurOnSubmit
                   onContentSizeChange={(e) => { const h = e.nativeEvent.contentSize.height; setStepH((prev) => { const n = [...prev]; n[i] = h; return n; }); }}
                   placeholder={i === 0 ? "Get there and get set up" : "The payoff"} placeholderTextColor={colors.ink3}
                   style={[ui.in, { height: Math.max(22, stepH[i] ?? 22), lineHeight: 22, paddingTop: 0, paddingBottom: 0, textAlignVertical: "top" }]} />
-                {parent && (
-                  <Text style={{ fontSize: 11, fontFamily: fonts.bodyBold, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, overflow: "hidden", marginLeft: 6,
-                    backgroundColor: isChanged(i) ? colors.primary : "#FFFFFF", color: isChanged(i) ? "#FFFFFF" : colors.ink2 }}>
-                    {isChanged(i) ? "Your change" : "Original"}
-                  </Text>
-                )}
               </View>
             </View>
           ))}
-          {steps.length < 5 && (
-            <Pressable onPress={() => setSteps([...steps, ""])} style={{ height: 40, justifyContent: "center" }}>
+          {steps.length < 5 && editing === null && (
+            <Pressable onPress={() => { setSteps([...steps, ""]); if (parent) { setEditing(steps.length); setDraft(""); setDraftH(22); } }}
+              style={{ height: 40, justifyContent: "center" }}>
               <Text style={{ fontFamily: fonts.bodyBold, color: colors.primary, fontSize: 14 }}>＋ Add a step</Text>
             </Pressable>
           )}
@@ -235,6 +299,7 @@ export default function Post() {
             {WHO.map(([k, l]) => <Chip key={k} label={l} on={who === k} onPress={() => setWho(k)} />)}
           </View>
 
+          {editing !== null && <Text style={[ui.hint, { marginTop: 20 }]}>Save or cancel your step edit to publish.</Text>}
           {error && <Text style={[ui.err, { marginTop: 20, fontSize: 14, lineHeight: 20 }]}>{error}</Text>}
           <PrimaryButton label={parent ? "Publish spin-off" : "Post quest"} onPress={publish} disabled={!valid} busy={busy} style={{ marginTop: 24 }} />
           <Text style={{ fontFamily: fonts.body, fontSize: 12, color: colors.ink2, marginTop: 10, textAlign: "center" }}>
