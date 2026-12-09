@@ -88,8 +88,16 @@ export default function Post() {
   }, [query, anywhere, place]);
 
   const cleanSteps = steps.map((s) => s.trim()).filter(Boolean);
-  const valid = title.trim().length >= 5 && hook.trim().length >= 10 && cleanSteps.length >= 1 &&
-    cleanSteps.every((s) => s.length >= 3) && (anywhere || !!place) && anyChange && editing === null;
+  // What still blocks publishing, in plain words (shown under the button).
+  const missing = [
+    title.trim().length < 5 && "a title (5+ characters)",
+    hook.trim().length < 10 && "a hook (10+ characters)",
+    (cleanSteps.length < 1 || !cleanSteps.every((s) => s.length >= 3)) && "steps of 3+ characters",
+    !anywhere && !place && "a place (or choose Anywhere)",
+    !anyChange && "at least one changed step",
+    editing !== null && "save or cancel your step edit",
+  ].filter(Boolean) as string[];
+  const valid = missing.length === 0;
 
   async function publish() {
     setBusy(true);
@@ -299,9 +307,9 @@ export default function Post() {
             {WHO.map(([k, l]) => <Chip key={k} label={l} on={who === k} onPress={() => setWho(k)} />)}
           </View>
 
-          {editing !== null && <Text style={[ui.hint, { marginTop: 20 }]}>Save or cancel your step edit to publish.</Text>}
           {error && <Text style={[ui.err, { marginTop: 20, fontSize: 14, lineHeight: 20 }]}>{error}</Text>}
           <PrimaryButton label={parent ? "Publish spin-off" : "Post quest"} onPress={publish} disabled={!valid} busy={busy} style={{ marginTop: 24 }} />
+          {!valid && <Text style={[ui.hint, { textAlign: "center" }]}>To {parent ? "publish" : "post"}, add {missing.join(", ")}.</Text>}
           <Text style={{ fontFamily: fonts.body, fontSize: 12, color: colors.ink2, marginTop: 10, textAlign: "center" }}>
             Every quest goes through a safety check before it's posted.
           </Text>
